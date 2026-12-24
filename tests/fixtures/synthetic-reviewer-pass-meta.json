@@ -1,0 +1,27 @@
+{
+  "runId": "synthetic-review-pass-01",
+  "agent": "reviewer",
+  "exitCode": 0,
+  "usage": {"input": 100, "output": 20, "cacheRead": 40, "cacheWrite": 0, "cost": 0.001, "turns": 1},
+  "acceptance": {
+    "status": "attested",
+    "evidenceStatus": "attested",
+    "explicit": true,
+    "childReport": {
+      "criteriaSatisfied": [
+        {"id": "scope", "status": "satisfied", "evidence": "Synthetic scope check passed."},
+        {"id": "safety", "status": "satisfied", "evidence": "Synthetic safety check passed."}
+      ],
+      "changedFiles": [],
+      "testsAddedOrUpdated": [],
+      "commandsRun": [],
+      "validationOutput": ["Synthetic validation passed."],
+      "residualRisks": [],
+      "noStagedFiles": true,
+      "diffSummary": "No files changed in the synthetic review.",
+      "reviewFindings": ["No confirmed issue in the synthetic fixture."],
+      "cryptographicVerification": "NOT_APPLICABLE",
+      "semanticReview": "PASS"
+    }
+  }
+}

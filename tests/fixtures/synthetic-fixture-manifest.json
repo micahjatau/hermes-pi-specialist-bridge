@@ -1,0 +1,11 @@
+{
+  "fixtureId": "synthetic-bridge-contract-v1",
+  "generatedForTests": true,
+  "externalRunHistory": false,
+  "credentials": false,
+  "workspace": "temporary-test-directory",
+  "records": [
+    "synthetic-reviewer-needs-info-meta.json",
+    "synthetic-reviewer-pass-meta.json"
+  ]
+}

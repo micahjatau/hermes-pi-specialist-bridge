@@ -1,0 +1,50 @@
+name: hermes-pi-specialist-bridge
+version: "0.1.0-alpha.1"
+manifest_version: 2
+license: "Apache-2.0"
+homepage: "https://github.com/micahjatau/hermes-pi-specialist-bridge"
+description: "CLI-only, explicitly invoked Hermes tools for human-supervised Pi specialist runs; native approvals and Pi execution semantics remain authoritative."
+author: "Micah Jatau"
+tags:
+  - hermes
+  - pi
+  - specialist
+  - workflow
+provides_tools:
+  - pi_specialist_list
+  - pi_specialist_submit
+  - pi_specialist_status
+  - pi_specialist_result
+  - pi_specialist_cancel
+  - pi_specialist_usage
+  - pi_specialist_handoff
+  - pi_specialist_cleanup
+provides_hooks:
+  - pre_tool_call
+  - on_session_finalize
+config_schema:
+  workspace_root:
+    type: str
+    default: ""
+    label: "Allowed workspace root"
+    description: "Absolute directory containing the workspaces this bridge may inspect or submit to. This is path validation, not an OS sandbox."
+  agent_dir:
+    type: str
+    default: "~/.pi/agent/agents"
+    label: "User agent definitions"
+    description: "Directory containing user-scope Pi agent definition files; configured names must match file basenames."
+  session_root:
+    type: str
+    default: "~/.hermes/cache/hermes-pi-specialist-bridge"
+    label: "Persistent Pi session cache"
+    description: "Per-conversation/workspace Pi session data. Configure permissions and retention for your environment."
+  specialists:
+    type: dict
+    default: {}
+    label: "Specialist names and modes"
+    description: "Mapping from user-scope agent filename stem to direct or worktree dispatch mode, for example {architect: direct, implementer: worktree}. These modes select native API paths; neither is an OS sandbox or tool-permission guarantee. No agent definitions are bundled."
+  reviewer_specialist:
+    type: str
+    default: ""
+    label: "Reviewer handoff target"
+    description: "Optional specialist name used by explicit artifact handoff. If configured, it must appear in specialists with direct mode; the review task is a prompt, not enforced read-only isolation."

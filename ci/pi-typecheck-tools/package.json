@@ -1,0 +1,11 @@
+{
+  "name": "hermes-pi-specialist-bridge-ci-tools",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Locked CI-only dependencies for the bundled Pi extension type-check.",
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@types/node": "22.19.19",
+    "typescript": "5.9.3"
+  }
+}

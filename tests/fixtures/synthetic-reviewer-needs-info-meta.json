@@ -1,0 +1,24 @@
+{
+  "runId": "synthetic-review-needs-info-01",
+  "agent": "reviewer",
+  "exitCode": 0,
+  "usage": {"input": 120, "output": 30, "cacheRead": 50, "cacheWrite": 0, "cost": 0.0012, "turns": 1},
+  "acceptance": {
+    "status": "attested",
+    "evidenceStatus": "attested",
+    "explicit": false,
+    "childReport": {
+      "criteriaSatisfied": [
+        {"id": "evidence", "status": "not-satisfied", "evidence": "Synthetic fixture lacks one required review input."}
+      ],
+      "changedFiles": [],
+      "testsAddedOrUpdated": [],
+      "commandsRun": [],
+      "validationOutput": ["No external files were accessed."],
+      "residualRisks": ["One synthetic criterion remains unresolved."],
+      "noStagedFiles": true,
+      "diffSummary": "No files changed in the synthetic review.",
+      "reviewFindings": ["Synthetic fixture needs more evidence before acceptance."]
+    }
+  }
+}
