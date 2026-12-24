@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install pinned test-only dependency
-        run: python -m pip install --disable-pip-version-check -r requirements-test.txt
+        run: python -m pip install -r ci/requirements-test.lock --require-hashes --disable-pip-version-check
       - name: Run synthetic tests
         # Run from tests/ so pytest does not import the hyphenated checkout as a package.
         working-directory: tests

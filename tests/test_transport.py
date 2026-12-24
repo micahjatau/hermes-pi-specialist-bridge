@@ -111,7 +111,13 @@ def test_transport_sends_prompt_only_over_stdin_and_uses_allowlisted_env(fake_po
     assert task in fake_popen["process"].stdin_text
     assert "SHOULD_NOT_FORWARD" not in fake_popen["env"]
     assert "environment-secret" not in json.dumps(fake_popen["env"])
-    assert "--session-id" in fake_popen["argv"]
+    assert fake_popen["argv"] == [
+        fake_popen["binary"], "--mode", "rpc",
+        "--session-dir", str(host.session_dir),
+        "--session-id", host.session_id,
+        "--extension", str(host.extension),
+    ]
+    assert fake_popen["cwd"] == str(workspace.resolve())
     assert fake_popen["shell"] is False
 
 

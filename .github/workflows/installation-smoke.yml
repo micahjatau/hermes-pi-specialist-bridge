@@ -192,10 +192,8 @@ jobs:
         run: |
           set -u
           cleanup_failed=0
-          home_path="$RUNNER_TEMP/hpsb-isolated-home"
           hermes_home="$RUNNER_TEMP/hpsb-hermes-home"
           hermes_bin="$hermes_home/hermes-agent/.hermes/bin/hermes"
-          pi_wrapper="$RUNNER_TEMP/hpsb-pi-wrapper"
           plugin_path="$hermes_home/plugins/$HPSB_PLUGIN_ID"
           if [[ -x "$hermes_bin" && -d "$plugin_path" ]]; then
             "$hermes_bin" plugins remove "$HPSB_PLUGIN_ID" || cleanup_failed=1
@@ -224,12 +222,8 @@ jobs:
               cleanup_failed=1
             fi
           fi
-          case "$hermes_home" in "$RUNNER_TEMP/hpsb-hermes-home") ;; *) echo 'Refusing unexpected HERMES_HOME cleanup path' >&2; exit 2 ;; esac
-          case "$home_path" in "$RUNNER_TEMP/hpsb-isolated-home") ;; *) echo 'Refusing unexpected HOME cleanup path' >&2; exit 2 ;; esac
-          rm -rf -- "$hermes_home" "$home_path" "$RUNNER_TEMP/hpsb-installer" "$pi_wrapper" "$GITHUB_WORKSPACE/ci/installation-smoke-tools/node_modules"
-          for path in "$hermes_home" "$home_path" "$RUNNER_TEMP/hpsb-installer" "$pi_wrapper" "$GITHUB_WORKSPACE/ci/installation-smoke-tools/node_modules"; do
-            if [[ -e "$path" ]]; then echo "Cleanup path remains: $path" >&2; cleanup_failed=1; fi
-          done
+          # The installed plugin is removed and checked above. This is an ephemeral GitHub-hosted
+          # runner; its job teardown discards runner-temp and workspace state, so avoid a broad rm -rf.
           if [[ -n "$(git -C "$GITHUB_WORKSPACE" status --porcelain)" ]]; then
             echo 'The checked-out repository was modified by the install smoke.' >&2
             git -C "$GITHUB_WORKSPACE" status --short >&2
@@ -239,4 +233,4 @@ jobs:
             echo 'Isolated installation cleanup did not complete successfully.' >&2
             exit 1
           fi
-          echo 'PASS: isolated Hermes/Pi homes, installer checkout, wrapper, and installed plugin were removed.'
+          echo 'PASS: plugin uninstall and discovery checks passed; remaining state is confined to the ephemeral runner.'

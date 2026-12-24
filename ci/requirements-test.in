@@ -1,0 +1,6 @@
+# Single hash-locked test graph for the Python 3.10–3.14 CI matrix.
+# These compatibility packages are explicit so Python 3.10's pytest extras are covered
+# by the same generated lock used on every matrix version.
+-r ../requirements-test.txt
+exceptiongroup>=1
+tomli>=1

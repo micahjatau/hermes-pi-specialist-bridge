@@ -15,10 +15,10 @@ This is a private alpha candidate. Until the owner separately approves a public 
 ## Checks
 
 ```sh
-python -m pip install -r requirements-test.txt
+python -m pip install -r ci/requirements-test.lock --require-hashes
 python -m pytest -q tests
 ```
 
-The install command above is for an isolated development environment only. The plugin runtime does not need pytest. Type-check instructions and exact tool versions are in `.github/workflows/ci.yml` and `COMPATIBILITY.md`.
+The install command above is for an isolated development environment only. The hash-locked test graph is compiled from `ci/requirements-test.in`; its source dependency is `requirements-test.txt`. The plugin runtime does not need pytest. Type-check and host-tool versions are documented in `.github/workflows/ci.yml` and `COMPATIBILITY.md`.
 
 Pull requests should include the test result, candidate-tree secret/private-reference scan result, dependency/license delta, and a concise threat-model impact note. Do not attach raw test output if it contains sensitive paths or data.
