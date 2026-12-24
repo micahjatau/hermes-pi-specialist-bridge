@@ -13,22 +13,24 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      HOME: ${{ runner.temp }}/hpsb-isolated-home
-      HERMES_HOME: ${{ runner.temp }}/hpsb-hermes-home
       HPSB_HERMES_COMMIT: a6a705983d77be85fa50121eb5f7768f4f6c321d
       HPSB_HERMES_TAG: v1.0.8
       HPSB_PLUGIN_ID: hermes-pi-specialist-bridge
-      HPSB_HERMES_BIN: ${{ runner.temp }}/hpsb-hermes-home/hermes-agent/.hermes/bin/hermes
-      HPSB_PI_WRAPPER: ${{ runner.temp }}/hpsb-pi-wrapper
-      HPSB_PI_AGENT_DIR: ${{ runner.temp }}/hpsb-isolated-home/.pi/agent
-      HPSB_PI_TOOLS: ${{ github.workspace }}/ci/installation-smoke-tools/node_modules
 
     steps:
       - name: Prepare disposable homes and assert no model credentials
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$HOME" "$HERMES_HOME" "$RUNNER_TEMP/hpsb-installer"
+          {
+            printf 'HOME=%s\n' "$RUNNER_TEMP/hpsb-isolated-home"
+            printf 'HERMES_HOME=%s\n' "$RUNNER_TEMP/hpsb-hermes-home"
+            printf 'HPSB_HERMES_BIN=%s\n' "$RUNNER_TEMP/hpsb-hermes-home/hermes-agent/.hermes/bin/hermes"
+            printf 'HPSB_PI_WRAPPER=%s\n' "$RUNNER_TEMP/hpsb-pi-wrapper"
+            printf 'HPSB_PI_AGENT_DIR=%s\n' "$RUNNER_TEMP/hpsb-isolated-home/.pi/agent"
+            printf 'HPSB_PI_TOOLS=%s/ci/installation-smoke-tools/node_modules\n' "$GITHUB_WORKSPACE"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/hpsb-isolated-home" "$RUNNER_TEMP/hpsb-hermes-home" "$RUNNER_TEMP/hpsb-installer"
           for key in OPENAI_API_KEY ANTHROPIC_API_KEY OPENROUTER_API_KEY GEMINI_API_KEY GOOGLE_API_KEY XAI_API_KEY MISTRAL_API_KEY; do
             if [[ -n "${!key:-}" ]]; then
               echo "Unexpected model credential in runner environment: $key" >&2
@@ -190,17 +192,21 @@ jobs:
         run: |
           set -u
           cleanup_failed=0
-          plugin_path="$HERMES_HOME/plugins/$HPSB_PLUGIN_ID"
-          if [[ -x "$HPSB_HERMES_BIN" && -d "$plugin_path" ]]; then
-            "$HPSB_HERMES_BIN" plugins remove "$HPSB_PLUGIN_ID" || cleanup_failed=1
+          home_path="$RUNNER_TEMP/hpsb-isolated-home"
+          hermes_home="$RUNNER_TEMP/hpsb-hermes-home"
+          hermes_bin="$hermes_home/hermes-agent/.hermes/bin/hermes"
+          pi_wrapper="$RUNNER_TEMP/hpsb-pi-wrapper"
+          plugin_path="$hermes_home/plugins/$HPSB_PLUGIN_ID"
+          if [[ -x "$hermes_bin" && -d "$plugin_path" ]]; then
+            "$hermes_bin" plugins remove "$HPSB_PLUGIN_ID" || cleanup_failed=1
           fi
           if [[ -e "$plugin_path" ]]; then
             echo "Plugin directory remains after uninstall: $plugin_path" >&2
             cleanup_failed=1
           fi
-          if [[ -x "$HPSB_HERMES_BIN" ]]; then
+          if [[ -x "$hermes_bin" ]]; then
             after_json="$RUNNER_TEMP/hpsb-plugin-list-after-remove.json"
-            if "$HPSB_HERMES_BIN" plugins list --user --json > "$after_json"; then
+            if "$hermes_bin" plugins list --user --json > "$after_json"; then
               if ! python - "$after_json" "$HPSB_PLUGIN_ID" <<'PY'
           import json
           import sys
@@ -218,10 +224,10 @@ jobs:
               cleanup_failed=1
             fi
           fi
-          case "$HERMES_HOME" in "$RUNNER_TEMP/hpsb-hermes-home") ;; *) echo 'Refusing unexpected HERMES_HOME cleanup path' >&2; exit 2 ;; esac
-          case "$HOME" in "$RUNNER_TEMP/hpsb-isolated-home") ;; *) echo 'Refusing unexpected HOME cleanup path' >&2; exit 2 ;; esac
-          rm -rf -- "$HERMES_HOME" "$HOME" "$RUNNER_TEMP/hpsb-installer" "$HPSB_PI_WRAPPER" "$GITHUB_WORKSPACE/ci/installation-smoke-tools/node_modules"
-          for path in "$HERMES_HOME" "$HOME" "$RUNNER_TEMP/hpsb-installer" "$HPSB_PI_WRAPPER" "$GITHUB_WORKSPACE/ci/installation-smoke-tools/node_modules"; do
+          case "$hermes_home" in "$RUNNER_TEMP/hpsb-hermes-home") ;; *) echo 'Refusing unexpected HERMES_HOME cleanup path' >&2; exit 2 ;; esac
+          case "$home_path" in "$RUNNER_TEMP/hpsb-isolated-home") ;; *) echo 'Refusing unexpected HOME cleanup path' >&2; exit 2 ;; esac
+          rm -rf -- "$hermes_home" "$home_path" "$RUNNER_TEMP/hpsb-installer" "$pi_wrapper" "$GITHUB_WORKSPACE/ci/installation-smoke-tools/node_modules"
+          for path in "$hermes_home" "$home_path" "$RUNNER_TEMP/hpsb-installer" "$pi_wrapper" "$GITHUB_WORKSPACE/ci/installation-smoke-tools/node_modules"; do
             if [[ -e "$path" ]]; then echo "Cleanup path remains: $path" >&2; cleanup_failed=1; fi
           done
           if [[ -n "$(git -C "$GITHUB_WORKSPACE" status --porcelain)" ]]; then

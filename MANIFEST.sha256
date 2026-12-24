@@ -12,7 +12,7 @@ d3f242c7091bedd5d21f07969a117703ab7e8d2e733f2d5b79ca37541cce2ac1  ./CONTRIBUTING
 3320f6c2c864026d3bd09222b6eb78df0d8301e30bbdd9fe540ae9fa6d3b749d  ./docs/installation.md
 af31c5a7cbe85c2700af3376761e1b03087913eaeffac66e28b9bbf8714cae12  ./examples/architect-to-reviewer/README.md
 20987073e4cd6e168c610363266c01a29f1b4e0694e6f83358594b7044aadd84  ./.github/workflows/ci.yml
-fe34a41a12ce97883641c96c42ffcd970ff9b4ef600f626aa08860040961ef8f  ./.github/workflows/installation-smoke.yml
+83a8d74a6f67a5505fb553bbf94041d37f2e87fb7e042b86d6d2e7247e898d01  ./.github/workflows/installation-smoke.yml
 a3732ddc709456e6468c0514179e937143bdff4c9b578b293df0311771db6b30  ./.gitignore
 f2fbc30e6479c8bbb0eede8a8bdfc188f417d0781fca9c01f2fc7f9f8a1e8812  ./__init__.py
 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  ./LICENSE
