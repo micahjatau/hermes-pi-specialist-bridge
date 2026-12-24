@@ -4,3 +4,4 @@
 -r ../requirements-test.txt
 exceptiongroup>=1
 tomli>=1
+typing-extensions>=4.6.0

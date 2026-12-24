@@ -159,7 +159,7 @@ jobs:
           list_path, validation_path, doctor_path, plugin_id = sys.argv[1:]
           rows = json.loads(Path(list_path).read_text(encoding="utf-8"))
           installed = [row for row in rows if row.get("name") == plugin_id]
-          if len(installed) != 1 or installed[0].get("status") != "disabled":
+          if len(installed) != 1 or installed[0].get("status") != "not enabled":
               raise SystemExit(f"Plugin discovery/disabled state mismatch: {installed!r}")
 
           validation = json.loads(Path(validation_path).read_text(encoding="utf-8"))

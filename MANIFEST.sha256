@@ -3,8 +3,8 @@ e6ad04953437c556cc33554bc7f4b0e634ea8e2b2cd929e1e7b15a42be0438c2  ./CHANGELOG.md
 843b11267effc609ee5c3f5a7bda3d231a699147ab19b86981643c686f292df5  ./ci/installation-smoke-tools/package-lock.json
 b148a7a11a28530b6661b04c1fe89cc66a5df89b5e0de6400680b373653a2358  ./ci/pi-typecheck-tools/package.json
 6d9946b7833b932cf49124fe18ded62bc5a3174338f420e7c94fa09723e3ff69  ./ci/pi-typecheck-tools/package-lock.json
-53da8cf822d644bde3041cb796201e73b8edc9a6539ba015851becf1fc23fff2  ./ci/requirements-test.in
-727a18ad3cf340b5ffa746be7dc81da7f703463be63bc77ccc8bb23b15b30931  ./ci/requirements-test.lock
+a8c8600c3b5796aa767fd25402b6ebbc5bf08b1540a2986a40fed614e4de82fd  ./ci/requirements-test.in
+fecf8871686e5820992619bcb91242db62d8ee2ec88930d93ecdfe4061c7644b  ./ci/requirements-test.lock
 cb7e48067612f378af5c332d64f2829aa3e66d94987f353e9d567abf3d828fe9  ./CLEAN-INSTALL-PLAN.md
 6292d840822aabb5ad51474f2ce1ea27dd9096fc039379ec4fd19a93138c3d59  ./COMPATIBILITY.md
 6607c109a442865578805706f26c1564b603acf543b1a9167a0ca291335f3a21  ./CONTRIBUTING.md
@@ -14,7 +14,7 @@ cb7e48067612f378af5c332d64f2829aa3e66d94987f353e9d567abf3d828fe9  ./CLEAN-INSTAL
 3320f6c2c864026d3bd09222b6eb78df0d8301e30bbdd9fe540ae9fa6d3b749d  ./docs/installation.md
 af31c5a7cbe85c2700af3376761e1b03087913eaeffac66e28b9bbf8714cae12  ./examples/architect-to-reviewer/README.md
 a7a39544d8dde61837d7e5aec659edd23b5ef73441bac56e3fb5437e103f8304  ./.github/workflows/ci.yml
-cea5447d071993cd240fb8205f4ea3b16a10d7d877c8232f25af4103013e11da  ./.github/workflows/installation-smoke.yml
+fe633a8a78d312fffdcd97cb799572ae021aadfca5774a76558cda68f0510147  ./.github/workflows/installation-smoke.yml
 a3732ddc709456e6468c0514179e937143bdff4c9b578b293df0311771db6b30  ./.gitignore
 f2fbc30e6479c8bbb0eede8a8bdfc188f417d0781fca9c01f2fc7f9f8a1e8812  ./__init__.py
 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  ./LICENSE
