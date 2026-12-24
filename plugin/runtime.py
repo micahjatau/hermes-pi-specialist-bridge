@@ -84,10 +84,11 @@ def _code_fingerprint_payload(code: types.CodeType) -> dict[str, Any]:
         # Do not bind identity to the candidate/install directory; module code is hashed below.
         "filename": Path(code.co_filename).name if code.co_filename else "",
         "name": code.co_name,
-        "qualname": code.co_qualname,
+        # These code-object attributes are not available in every Python version in the CI matrix.
+        "qualname": getattr(code, "co_qualname", code.co_name),
         "firstlineno": code.co_firstlineno,
         "linetable": code.co_linetable.hex(),
-        "exceptiontable": code.co_exceptiontable.hex(),
+        "exceptiontable": getattr(code, "co_exceptiontable", b"").hex(),
     }
 
 

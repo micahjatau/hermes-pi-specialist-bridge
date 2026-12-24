@@ -177,6 +177,23 @@ def test_loaded_identity_ignores_disk_edits_but_fresh_import_observes_them(tmp_p
         _evict_package(namespace)
 
 
+def test_code_fingerprint_falls_back_when_optional_code_fields_are_missing() -> None:
+    class LegacyCode:
+        def __init__(self, code: types.CodeType) -> None:
+            self.code = code
+
+        def __getattr__(self, name: str):
+            if name in {"co_qualname", "co_exceptiontable"}:
+                raise AttributeError(name)
+            return getattr(self.code, name)
+
+    code = compile("def fingerprint_target():\n    return 7\n", "<legacy-python>", "exec").co_consts[0]
+    payload = runtime._code_fingerprint_payload(LegacyCode(code))
+
+    assert payload["qualname"] == code.co_name
+    assert payload["exceptiontable"] == ""
+
+
 def test_in_memory_code_replacement_revokes_certification_until_restored() -> None:
     original = acceptance.parse_semantic_review.__code__
     original_digest = marshal.dumps(original)
