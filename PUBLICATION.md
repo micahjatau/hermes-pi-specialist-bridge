@@ -1,16 +1,16 @@
-# Publication procedure — public release not performed
+# Publication procedure and scope
 
-This file is a future public-release checklist. The candidate and its GitHub repository are private alpha material and must remain private. A private repository synchronization is not a public release. No public visibility change, GitHub Release, Marketplace submission, or public tag publication is authorized by this document.
+This project uses immutable GitHub tags and GitHub prereleases. The owner has authorized the `0.1.0-alpha.1` public GitHub prerelease under Apache-2.0. The release tag must resolve to the exact commit whose source tree, manifest, hosted CI, Hermes scan, and isolated installation evidence are recorded in the release notes.
 
-## Public-release gates
+## Required release record
 
-Before a separate public-release authorization:
+1. Confirm the final commit SHA and verify `MANIFEST.sha256` and the external distribution manifest.
+2. Confirm hosted CI and isolated pinned-repository installation/uninstall checks for the exact release commit.
+3. Record the native Hermes scan result, including any remaining finding and its reason; do not bypass the scan with `--force`.
+4. Review the Git history, workflow logs, and retained artifacts for public-disclosure safety.
+5. Publish the exact tag as a GitHub prerelease with accurate installation instructions and limitations.
+6. Configure and verify branch protection and GitHub private vulnerability reporting where supported. Record any plan or capability restriction separately from code verification.
 
-1. Confirm the exact tree, Apache-2.0 rights, contributor attribution, provenance, dependency notices, and final SHA-256 manifest.
-2. Complete the one authorized sanitized read-only Reviewer assessment and resolve any material findings.
-3. Pass hosted CI on the committed tree, validate all supported compatibility claims, and complete the isolated pinned repository-install/uninstall check without activation.
-4. Configure and verify a private vulnerability-reporting channel and reviewed repository security settings. The current repository does not yet expose a private reporting route.
-5. Review the final source archive and tag target by immutable commit SHA; ensure no private evidence or host-specific data is included.
-6. Obtain separate owner authorization for public visibility, a signed release tag, release assets, and any Marketplace submission.
+## Scope limits
 
-Only after those gates should an owner create a public release. Do not use this document to change repository visibility or bypass the native approval process. `MARKETPLACE-DRAFT.md` remains unsubmitted until separately authorized.
+This alpha is not a Hermes Marketplace submission. Marketplace submission requires separate authorization. No M3 work, M2 lifecycle rerun, active plugin enablement, or production-readiness claim is part of this release.

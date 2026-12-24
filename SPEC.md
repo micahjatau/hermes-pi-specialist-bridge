@@ -13,7 +13,7 @@ Package the already implemented Hermes-to-Pi specialist bridge as a minimal, non
 5. The adapter does not claim an OS sandbox, native child-writer closure, or universal semantic acceptance. Session-local recovery and cache retention boundaries are documented.
 6. Production runtime has no new Python or Node package dependency. Hermes, Pi, and `pi-subagents` remain external host prerequisites.
 7. Checks are reproducible without network, credentials, live service access, package installation, or specialist execution when run against a prepared checkout. CI may provision pinned test/type-check tooling in its isolated runner.
-8. Candidate status is alpha-only; no install, enablement, remote repository creation, push, Marketplace submission, or publication is part of this work.
+8. The original implementation scope was alpha-only and excluded install/enablement, remote repository creation, push, Marketplace submission, and publication. A separate owner-authorized GitHub prerelease process is documented in `PUBLICATION.md`; it does not change the feature freeze or approve Marketplace submission.
 
 ## Acceptance criteria
 

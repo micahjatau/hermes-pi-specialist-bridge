@@ -4,7 +4,7 @@
 **Identifier:** `pi-specialist-bridge`  
 **Version:** `0.1.0-alpha.1`  
 **Category:** Developer tools / workflow integration  
-**Status:** draft only; source is private, no Marketplace submission or public release has been made.
+**Status:** draft only; the project has a public GitHub alpha prerelease, but no Hermes Marketplace submission has been made.
 
 ## Short description
 
@@ -20,4 +20,4 @@ Execution completion, terminal evidence, artifact integrity, semantic review, an
 
 ## Submission gates
 
-Before any Marketplace submission or public release, confirm the final immutable source SHA, Apache-2.0 and provenance attribution, dependency inventory, security scan, compatibility matrix, hosted CI results, isolated repository-install report, and private vulnerability-reporting instructions. Do not imply production readiness or guarantee native writer/child termination. This draft must remain unsubmitted until separately authorized.
+Before any Marketplace submission, confirm the immutable source SHA, Apache-2.0 and provenance attribution, dependency inventory, security scan, compatibility matrix, hosted CI results, isolated repository-install report, and vulnerability-reporting instructions. Do not imply production readiness or guarantee native writer/child termination. Marketplace submission requires separate authorization and is not part of this release.

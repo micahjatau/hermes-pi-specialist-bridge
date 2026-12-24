@@ -1,6 +1,6 @@
 # Contributing
 
-This is a private alpha candidate. Until the owner separately approves a public repository or release, do not send private artifacts, credentials, personal agent definitions, customer data, or session transcripts through unconfigured channels.
+This is an early public alpha prerelease. Do not send credentials, personal agent definitions, customer data, session transcripts, or private artifacts through public issues, discussions, or pull requests. Use the private vulnerability-reporting flow described in [SECURITY.md](SECURITY.md) for security reports.
 
 ## Development rules
 

@@ -33,8 +33,8 @@ This plugin is an orchestration adapter, not a sandbox, secret manager, or polic
 
 ## Vulnerability reporting
 
-The GitHub repository is private; no public release is available. A private vulnerability-reporting route is not configured, and the repository API did not expose one. Do not publish or invite security reports until the owner establishes a private reporting route. Once configured, report vulnerabilities only through that route; do not include credentials or customer data in a report.
+Use GitHub's **Report a vulnerability** flow in this repository's Security tab so a report is submitted privately as a GitHub Security Advisory. Do not post vulnerability details in a public issue or discussion. If GitHub does not expose the private-reporting flow, do not disclose technical details publicly; contact the repository owner through their GitHub profile to arrange a private channel. Never include credentials or customer data in a report.
 
-## Release gate
+## Scan and release notes
 
-Before a public release, rerun secret and private-reference scans on the exact source archive, verify the release checksum, complete dependency/provenance/license review, pin third-party CI actions to reviewed immutable commit SHAs, and configure a private vulnerability-reporting path. Any unresolved credential, private path, rights, or security finding blocks publication.
+Hermes' pinned `plugin-guard-v17` install scan returns `safe`. It reports one MEDIUM `python_subprocess` execution finding at `plugin/transport.py:67` for the required Pi RPC host launch. The transport uses fixed argv, `shell=False`, workspace cwd, and an allowlisted environment; see `tests/test_transport.py`. The finding is intentionally retained and is not described as absent. The public release is an early alpha, not a production-readiness claim. Any newly found credential, private path, licensing issue, or unresolved high/critical security finding blocks further distribution.
