@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      HPSB_HERMES_COMMIT: a6a705983d77be85fa50121eb5f7768f4f6c321d
-      HPSB_HERMES_TAG: v1.0.8
+      HPSB_HERMES_COMMIT: 064c0c9df2d1df27a813b5978bcd11fd757dcb2d
+      HPSB_HERMES_TAG: v1.1.0
       HPSB_PLUGIN_ID: hermes-pi-specialist-bridge
 
     steps:
@@ -45,7 +45,7 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - name: Require the private main revision
+      - name: Require the main-branch revision
         shell: bash
         run: |
           set -euo pipefail
@@ -120,8 +120,8 @@ jobs:
             --no-gateway-service
           version="$("$HPSB_HERMES_BIN" --version)"
           printf '%s\n' "$version"
-          grep -Fq 'v1.0.8' <<< "$version"
-          grep -Fq 'a6a705983d77' <<< "$version"
+          grep -Fq 'v1.1.0' <<< "$version"
+          grep -Fq '064c0c9df2d1' <<< "$version"
 
       - name: Install the private plugin at this immutable repository revision
         shell: bash

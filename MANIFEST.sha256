@@ -15,7 +15,7 @@ f9b1f865604987813d54c4b2f36708ccca0ed93ccba0e14e26c54759537a937f  ./docs/configu
 af31c5a7cbe85c2700af3376761e1b03087913eaeffac66e28b9bbf8714cae12  ./examples/architect-to-reviewer/README.md
 0df9a1c173024c4eacd4f5fc736bb2a809f978afd1f02df5cb8dcf79913253f6  ./.github/workflows/catalog-validation.yml
 7dc0f4a7904df9a4db527b1c8b8bf1f25f42627ea9a68528321d9450aa5af93a  ./.github/workflows/ci.yml
-fe633a8a78d312fffdcd97cb799572ae021aadfca5774a76558cda68f0510147  ./.github/workflows/installation-smoke.yml
+35ee74a9b0f83dfe4aa676cd16163e659c208c329699cdbcead6a0840b1e8308  ./.github/workflows/installation-smoke.yml
 a3732ddc709456e6468c0514179e937143bdff4c9b578b293df0311771db6b30  ./.gitignore
 5f26940ccbd59591619b9afada0849d48fa50e1e2f31ec9035bc61735ea2f01a  ./__init__.py
 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  ./LICENSE
