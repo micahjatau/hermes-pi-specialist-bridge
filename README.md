@@ -1,12 +1,12 @@
 # Hermes Pi Specialist Bridge
 
-**Version:** `0.1.0-alpha.1` · **Status:** public GitHub prerelease; not a Hermes Marketplace listing.
+**Latest published:** `0.1.0-alpha.1` · **Prepared candidate:** `0.1.0-alpha.2` (untagged, unreleased, and not submitted to the Hermes catalog).
 
 A small Hermes plugin that exposes explicit, approval-gated tools for working with user-configured Pi specialist definitions. It forwards calls through a narrow JSONL RPC extension to the native Pi/`pi-subagents` event bus. It does not replace Pi execution, add an agent runtime, or schedule work.
 
 ## Install (disabled by default)
 
-Prerequisites: Hermes Agent `1.0.8`, Pi `1.10.0`, `pi-subagents` `0.90.0`, and Node.js `22.23.4` for the Pi extension. Install the plugin at the immutable alpha tag; this leaves it disabled and does not install host dependencies:
+Prerequisites for the prepared alpha.2 candidate: Hermes Agent `>=1.1.0` (public Python SDK), Pi `1.10.0`, `pi-subagents` `0.90.0`, and Node.js `22.23.4` for the Pi extension. The published alpha.1 release was verified on Hermes `1.0.8`; the untagged alpha.2 candidate declares a `1.1.0` minimum and is not supported on 1.0.8. The install example below still resolves the unchanged alpha.1 tag and leaves it disabled:
 
 ```sh
 RELEASE_COMMIT_SHA="$(git ls-remote --exit-code \
@@ -27,7 +27,7 @@ Configure `workspace_root`, `agent_dir`, `session_root`, and `specialists` befor
 - Eight tools in the `pi_specialist` toolset; two hooks: exact-call native approval and session-finalize host close.
 - Names and dispatch modes are configured by the operator. No personal agent definitions are included.
 - `direct` uses native Pi `spawn`; `worktree` uses the native `runs.run` path with `worktree: true`. These select API paths, **not access-control levels**.
-- Submit, artifact handoff, cancellation, and cleanup `apply` use Hermes' native per-call human approval. The approval digest is bound to the exact canonical arguments. No automatic dispatch or persistent approval is added.
+- Submit, artifact handoff, cancellation, and cleanup `apply` use Hermes' native approval hook with a fresh nonce-scoped rule key bound to the exact canonical arguments; a prior saved grant cannot match a later call. No automatic dispatch is added.
 - `workspace_root` is path validation, not an OS sandbox. Pi and its agents run with the host user's permissions and may have other tools or network access according to the host configuration.
 - Handoff snapshots are adapter-created, SHA-256 verified, no-follow read, and read-only. The target specialist receives a non-mutating task prompt, but the prompt is not a security boundary.
 - Run completion, child/outer terminal evidence, output-writer closure, adapter readback, artifact integrity, semantic review, and human acceptance are separate facts.
@@ -36,7 +36,7 @@ See [architecture](docs/architecture.md), [configuration](docs/configuration.md)
 
 ## CLI scope
 
-This plugin is intended for Hermes CLI sessions only and has no web or desktop UI. It registers Hermes tools but does not technically enforce the interface boundary; operators must not expose the toolset to non-CLI sessions or add it to a global default. When an authorized CLI session should expose the toolset, use the session-scoped flag:
+This plugin is intended for normal interactive Hermes CLI sessions only and has no web or desktop UI. Its toolset defaults to the CLI surface; the pre-tool hook and every registered handler fail closed outside an interactive local CLI turn, including messaging, API, cron, one-shot, delegated, and background turns. When an authorized CLI session should expose the toolset, use the session-scoped flag:
 
 ```sh
 hermes chat --toolsets pi_specialist
@@ -46,9 +46,9 @@ The host treats `--toolsets` as a session selection. If other toolsets are neede
 
 ## Verification and limitations
 
-Hosted CI passed the Python `3.10`–`3.14` matrix and Pi extension type-check. The isolated repository-install smoke used Hermes `1.0.8`, Pi `1.10.0`, and `pi-subagents` `0.90.0`; it verified installation while disabled, Hermes validation and Plugin Doctor, an offline Pi RPC ping without a model call, and uninstall. See [compatibility](COMPATIBILITY.md) and [release notes](RELEASE-NOTES.md) for evidence and exact limits.
+Those hosted CI and installation-smoke results apply only to the published alpha.1 baseline. The untagged alpha.2 candidate has migrated to Hermes SDK declarations and declares Hermes `>=1.1.0`; its local synthetic suite passed (`67 passed` on Python `3.14` against the pinned SDK source). Official checks are SHA-specific; use the hosted Actions runs for the exact alpha.2 candidate instead of inferring compatibility from alpha.1. See [compatibility](COMPATIBILITY.md) and [release notes](RELEASE-NOTES.md) for the evidence boundary.
 
-The smoke's orderly-shutdown and drained-reader fields are adapter-side observations, not proof of native child-terminal state or native output-writer closure. No native specialist task or live provider/model call was made. This alpha has no OS sandbox, is not certified for production or sensitive data, and does not enforce read-only reviewer permissions. Session cache data persists under the configured root without an automatic retention/deletion policy. See [SECURITY.md](SECURITY.md).
+The smoke's orderly-shutdown and drained-reader fields are adapter-side observations, not proof of native child-terminal state or native output-writer closure. No native specialist task or live provider/model call was made. This alpha has no OS sandbox, is not certified for production or sensitive data, and does not enforce read-only reviewer permissions. Session cache data persists under the configured root without an automatic retention/deletion policy. The bridge cannot override Hermes' explicit host-wide `--yolo` or `approvals.mode: off`; those settings are unsupported for bridge use. See [SECURITY.md](SECURITY.md).
 
 ## License and provenance
 

@@ -1,4 +1,10 @@
-# Release notes — 0.1.0-alpha.1
+# Release notes
+
+## 0.1.0-alpha.2 — untagged catalog-preparation candidate
+
+**State:** preparation only; not tagged, released, or submitted. The candidate uses the Hermes Python SDK and declares Hermes `>=1.1.0`. Its local synthetic suite passed (`67 passed` on Python `3.14` against the pinned SDK source). Official manifest, admission, Plugin Doctor, scan, and hosted CI evidence is specific to the exact candidate SHA; consult that SHA's GitHub Actions runs rather than infer results from alpha.1. See [COMPATIBILITY.md](COMPATIBILITY.md) for the evidence boundary.
+
+## 0.1.0-alpha.1 — public GitHub prerelease
 
 **State:** public GitHub prerelease; not submitted to the Hermes Marketplace.
 

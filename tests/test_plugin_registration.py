@@ -3,92 +3,132 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
-from plugin import TOOLS, register
-from plugin import _guarded
+from hermes_sdk.hooks import RequestApproval, ToolBlock
+
+from plugin import (
+    MUTATING_TOOLS,
+    TOOL_NAMES,
+    TOOLSET,
+    _approval_directive,
+    _safe_tool_call,
+    approval_gate,
+    plugin,
+)
 from plugin.transport import TransportError
 
 
-class DummyContext:
-    def __init__(self) -> None:
-        self.tools = {}
-        self.hooks = {}
-
-    def get_config(self, key: str, default=None):
-        return default
-
-    def register_tool(self, *, name, toolset, schema, handler, **kwargs):
-        self.tools[name] = {"toolset": toolset, "schema": schema, "handler": handler}
-
-    def register_hook(self, name, handler):
-        self.hooks[name] = handler
+def _context(*, surface="cli", source="cli", cron=None, origin=None, fork_origin="", delegated=False):
+    session = SimpleNamespace(
+        surface=surface,
+        source=source,
+        cron=cron,
+        turn_origin=origin,
+        fork_origin=fork_origin,
+        in_delegated_child=lambda: delegated,
+    )
+    return SimpleNamespace(session=session, services=SimpleNamespace(profile="test-profile"))
 
 
-def test_registration_is_narrow_and_does_not_add_global_dispatch_hook() -> None:
-    context = DummyContext()
-    register(context)
-    assert set(context.tools) == set(TOOLS)
-    assert len(context.tools) == 8
-    assert set(context.hooks) == {"pre_tool_call", "on_session_finalize"}
-    assert "pre_llm_call" not in context.hooks
-    assert "subagent" not in context.tools
+def _event(name: str, args: dict | None = None):
+    return SimpleNamespace(tool_name=name, args=args or {})
+
+
+def test_sdk_declarations_are_narrow_cli_scoped_and_have_expected_hooks() -> None:
+    tools = {item.name: item for item in plugin.tools}
+    assert set(tools) == set(TOOL_NAMES)
+    assert len(tools) == 8
+    assert all(item.toolset == TOOLSET for item in tools.values())
+    assert all(item.default_platforms == ("cli",) for item in tools.values())
+    assert {item.hook.name for item in plugin.subscriptions} == {"pre_tool_call", "on_session_finalize"}
+    assert len(plugin.subscriptions) == 2
+    assert callable(plugin.initializer)
+    assert "subagent" not in tools
 
 
 def test_approval_hook_escalates_only_mutating_specialist_calls() -> None:
-    context = DummyContext()
-    register(context)
-    gate = context.hooks["pre_tool_call"]
-    for name in ("pi_specialist_submit", "pi_specialist_handoff", "pi_specialist_cancel"):
-        directive = gate(tool_name=name, args={})
-        assert directive and directive["action"] == "approve"
-        assert directive["rule_key"].startswith(f"pi-specialist-bridge:{name}:")
-    assert gate(tool_name="pi_specialist_cleanup", args={"action": "apply"})["action"] == "approve"
-    assert gate(tool_name="pi_specialist_cleanup", args={"action": "plan"}) is None
-    assert gate(tool_name="pi_specialist_status", args={}) is None
-    assert gate(tool_name="ordinary_tool", args={}) is None
+    context = _context()
+    for name in MUTATING_TOOLS:
+        decision = approval_gate(context, _event(name))
+        assert isinstance(decision, RequestApproval)
+    assert isinstance(approval_gate(context, _event("pi_specialist_cleanup", {"action": "apply"})), RequestApproval)
+    assert approval_gate(context, _event("pi_specialist_cleanup", {"action": "plan"})) is None
+    assert approval_gate(context, _event("pi_specialist_status")) is None
+    assert approval_gate(context, _event("ordinary_tool")) is None
 
 
-def test_approval_rule_key_and_preview_are_bound_to_exact_arguments() -> None:
-    context = DummyContext()
-    register(context)
-    gate = context.hooks["pre_tool_call"]
+def test_approval_key_is_bound_to_canonical_arguments_and_unique_per_call() -> None:
     args = {
         "specialist": "architect",
         "task": "Review the synthetic TypeScript repository without edits or commands.",
         "workspace": "/tmp/synthetic-repo",
     }
-    first = gate(tool_name="pi_specialist_submit", args=args)
-    reordered = gate(tool_name="pi_specialist_submit", args=dict(reversed(list(args.items()))))
-    changed = gate(tool_name="pi_specialist_submit", args={**args, "workspace": "/tmp/other-repo"})
+    first = _approval_directive("pi_specialist_submit", args)
+    reordered = _approval_directive("pi_specialist_submit", dict(reversed(list(args.items()))))
+    changed = _approval_directive("pi_specialist_submit", {**args, "workspace": "/tmp/other-repo"})
     canonical = json.dumps(args, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
     digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-    assert first["rule_key"] == reordered["rule_key"] == f"pi-specialist-bridge:pi_specialist_submit:{digest}"
-    assert first["rule_key"] != changed["rule_key"]
-    assert first["rule_key"] != gate(tool_name="pi_specialist_cancel", args=args)["rule_key"]
-    assert digest in first["message"]
-    assert "synthetic TypeScript repository" in first["message"]
-    assert len(first["message"]) < 1500
+    prefix = f"hermes-pi-specialist-bridge:pi_specialist_submit:{digest}:"
+    assert isinstance(first, RequestApproval)
+    assert first.rule_key.startswith(prefix)
+    assert reordered.rule_key.startswith(prefix)
+    assert first.rule_key != reordered.rule_key
+    assert first.rule_key != changed.rule_key
+    assert digest in first.message
+    assert "synthetic TypeScript repository" in first.message
+    assert len(first.message) < 1500
 
 
-def test_guarded_error_propagates_timeout_code_without_raw_exception_details() -> None:
-    def fail(_args, _kwargs):
+def test_non_cli_unattended_and_one_shot_surfaces_fail_closed() -> None:
+    contexts = (
+        _context(surface="telegram", source=""),
+        _context(surface="", source="", cron=object()),
+        _context(surface="cli", source="oneshot"),
+        _context(surface="cli", source="cli", origin="process_notification"),
+        _context(surface="cli", source="cli", fork_origin="background_review"),
+        _context(surface="cli", source="cli", delegated=True),
+    )
+    for context in contexts:
+        for name in ("pi_specialist_submit", "pi_specialist_status"):
+            decision = approval_gate(context, _event(name))
+            assert isinstance(decision, ToolBlock)
+            assert "interactive local Hermes CLI" in decision.message
+
+
+def test_registered_tool_handler_rechecks_surface_if_hook_is_skipped() -> None:
+    calls: list[str] = []
+    result = json.loads(_safe_tool_call(_context(surface="telegram", source=""), lambda _service: calls.append("called")))
+    assert result["ok"] is False
+    assert result["error"]["code"] == "interactive_cli_required"
+    assert calls == []
+
+
+def test_tool_handler_errors_are_redacted(monkeypatch) -> None:
+    monkeypatch.setattr("plugin._service_for", lambda _ctx: object())
+
+    def fail(_service):
         raise TransportError("rpc_timeout", "RPC timed out; Bearer verylongsecretvalue")
 
-    output = json.loads(_guarded(fail)({}, conversation_id="c-1"))
+    output = json.loads(_safe_tool_call(_context(), fail))
     assert output["ok"] is False
     assert output["error"]["code"] == "rpc_timeout"
     assert "verylongsecretvalue" not in output["error"]["message"]
 
 
 def test_every_registered_schema_has_closed_object_arguments() -> None:
-    for name, tool in TOOLS.items():
-        assert tool["name"] == name
-        assert tool["parameters"]["type"] == "object"
-        assert tool["parameters"]["additionalProperties"] is False
+    for tool in plugin.tools:
+        params = tool.schema["parameters"]
+        assert params["type"] == "object"
+        assert params["additionalProperties"] is False
+    handoff = next(item for item in plugin.tools if item.name == "pi_specialist_handoff")
+    artifact = handoff.schema["parameters"]["$defs"]["ArtifactInput"]
+    assert artifact["additionalProperties"] is False
 
 
 def test_specialist_schema_does_not_embed_a_fixed_allowlist() -> None:
-    specialist = TOOLS["pi_specialist_submit"]["parameters"]["properties"]["specialist"]
+    submit = next(item for item in plugin.tools if item.name == "pi_specialist_submit")
+    specialist = submit.schema["parameters"]["properties"]["specialist"]
     assert "enum" not in specialist
     assert specialist["pattern"] == "^[a-z][a-z0-9._-]{0,95}$"
 

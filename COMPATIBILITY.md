@@ -1,6 +1,15 @@
 # Compatibility matrix
 
-`0.1.0-alpha.1` is an early public GitHub prerelease, not a general support claim. The matrix records the exact versions exercised. Hosted Python `3.10`–`3.14` CI and the Pi extension type-check passed on the pre-release code baseline `0efa6dea57d95cefc9fe97079085e2c14e2824ad` (CI run [51638847578](https://github.com/micahjatau/hermes-pi-specialist-bridge/actions/runs/51638847578)). The isolated install smoke passed on that baseline (run [51638847680](https://github.com/micahjatau/hermes-pi-specialist-bridge/actions/runs/51638847680)).
+The published `0.1.0-alpha.1` release is an early public GitHub prerelease, not a general support claim. Its evidence is preserved below. A separate, untagged `0.1.0-alpha.2` catalog-preparation candidate is on `catalog-prep/v0.1.0-alpha.2`; it is not released or active in the protected installation. Any isolated CI install is disabled and removed.
+
+## Untagged alpha.2 candidate — SHA-specific evidence
+
+- The candidate migrated from legacy `register(ctx)` to Hermes SDK declarations and declares `requires_hermes: ">=1.1.0"`, because Hermes `1.1.0` is the first release identified by upstream docs as shipping the SDK. Upstream tree inspection found no `hermes_sdk/` package at `v1.0.8` and 24 package paths at `v1.1.0`; this is source evidence, not an official candidate validation result.
+- Local synthetic tests: `67 passed` on Python `3.14`, using the Hermes SDK source pinned to commit `064c0c9df2d1df27a813b5978bcd11fd757dcb2d`.
+- Official manifest, `--require-sdk` admission, Plugin Doctor, native scan, and below-floor results are tied to the exact candidate SHA. Check the hosted runs for that SHA; alpha.1 results and this local suite do not establish alpha.2 compatibility.
+- The published alpha.1 release, its tag, and its installation remain unchanged. Do not infer alpha.2 compatibility from alpha.1's historical 1.0.8 results.
+
+## Published alpha.1 evidence
 
 | Component | Observed version | Verification status |
 |---|---:|---|
