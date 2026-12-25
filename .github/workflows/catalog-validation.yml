@@ -339,9 +339,15 @@ jobs:
           print("PASS: exact-SHA repository install is discoverable, disabled, and registers 8 tools/2 hooks.")
           PY
 
+      - name: Install pinned Python dependencies for offline RPC smoke
+        if: matrix.tag == 'v1.1.0'
+        run: python -m pip install -r ci/requirements-test.lock --require-hashes --disable-pip-version-check
+
       - name: Exercise offline Pi RPC and graceful shutdown
         if: matrix.tag == 'v1.1.0'
         shell: bash
+        env:
+          PYTHONPATH: ${{ runner.temp }}/hpsb-hermes-source
         run: |
           set -euo pipefail
           python scripts/installation_smoke.py | tee "$RUNNER_TEMP/hpsb-catalog-evidence/offline-rpc-smoke.json"

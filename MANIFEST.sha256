@@ -13,7 +13,7 @@ a3ff6772b6cfb063c390d48095008e77c4564b5f19ddc80d7ae6ea50977a597c  ./ci/requireme
 f9b1f865604987813d54c4b2f36708ccca0ed93ccba0e14e26c54759537a937f  ./docs/configuration.md
 315e5bb325d29a9e25eb69a589058f111fae2488b7f17320af4ede1e2fec4427  ./docs/installation.md
 af31c5a7cbe85c2700af3376761e1b03087913eaeffac66e28b9bbf8714cae12  ./examples/architect-to-reviewer/README.md
-6875d0088b6a8a0b589aa4ae56cea93e03dd22f34fab25ec8f7f2f554b124e9d  ./.github/workflows/catalog-validation.yml
+a7f3ecde8ecdcd5d84778c5c0a140e7ef2adc5746d7db8535ad748b79ee5d248  ./.github/workflows/catalog-validation.yml
 7dc0f4a7904df9a4db527b1c8b8bf1f25f42627ea9a68528321d9450aa5af93a  ./.github/workflows/ci.yml
 fe633a8a78d312fffdcd97cb799572ae021aadfca5774a76558cda68f0510147  ./.github/workflows/installation-smoke.yml
 a3732ddc709456e6468c0514179e937143bdff4c9b578b293df0311771db6b30  ./.gitignore
