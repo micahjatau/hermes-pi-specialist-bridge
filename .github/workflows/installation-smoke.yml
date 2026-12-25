@@ -180,6 +180,9 @@ jobs:
           PY
           cat "$doctor_log"
 
+      - name: Install pinned Python dependencies for offline RPC smoke
+        run: python -m pip install -r ci/requirements-test.lock --require-hashes --disable-pip-version-check
+
       - name: Exercise offline Pi RPC and graceful shutdown
         shell: bash
         run: |
