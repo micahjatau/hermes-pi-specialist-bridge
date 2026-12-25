@@ -23,7 +23,7 @@ The `0.1.0-alpha.1` and `0.1.0-alpha.2` versions are early public GitHub prerele
 
 ## Version limits and evidence boundaries
 
-- The synthetic regression-test matrix runs on Python `3.10`–`3.14`; this is not a claim that Hermes `>=1.1.0` supports Python `3.10` (Hermes `1.1.0` declares Python `>=3.11,<3.15`). This does not establish compatibility with every Hermes/Python combination or versions outside the tested matrix.
+- Hermes `1.1.0` declares Python `>=3.11,<3.15`; its pinned SDK source imports `NotRequired` from `typing`, which is unavailable on Python `3.10`. Alpha.2's hosted regression matrix therefore covers Python `3.11`–`3.14`. Alpha.1's historical Python `3.10` pass does not extend to the Hermes SDK-based alpha.2 line.
 - Node.js minimum and Pi API compatibility before `1.10.0` are not established.
 - `pi-subagents` compatibility below or above `0.90.0` is not established.
 - Hermes CLI reports `1.0.8`; the inspected source checkout's `pyproject.toml` declares `1.0.6`. This metadata mismatch is disclosed and unresolved. The observed compatibility assertion is limited to the running CLI/runtime reporting `1.0.8`.
