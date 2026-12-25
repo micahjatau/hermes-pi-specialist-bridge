@@ -185,6 +185,8 @@ jobs:
 
       - name: Exercise offline Pi RPC and graceful shutdown
         shell: bash
+        env:
+          PYTHONPATH: ${{ runner.temp }}/hpsb-installer
         run: |
           set -euo pipefail
           python scripts/installation_smoke.py
