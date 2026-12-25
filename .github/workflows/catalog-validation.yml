@@ -86,7 +86,12 @@ jobs:
         run: |
           set -euo pipefail
           validation="$RUNNER_TEMP/hpsb-catalog-evidence/plugin-validation.json"
-          "$HPSB_HERMES_BIN" plugins validate --install-deps --json "$GITHUB_WORKSPACE" > "$validation"
+          validation_status=0
+          "$HPSB_HERMES_BIN" plugins validate --install-deps --json "$GITHUB_WORKSPACE" > "$validation" || validation_status=$?
+          if [[ "$validation_status" -ne 1 ]]; then
+            echo "Expected Hermes 1.0.8 validation to reject this SDK plugin with exit 1; got $validation_status" >&2
+            exit 1
+          fi
           python - "$validation" <<'PY'
           import json
           import sys
@@ -185,17 +190,17 @@ jobs:
             - "Pi runs with host-user permissions; workspace checks are not an OS sandbox, and session-cache retention is operator-managed."
           capabilities:
             provides_tools:
-              - pi_specialist_list
-              - pi_specialist_submit
-              - pi_specialist_status
-              - pi_specialist_result
               - pi_specialist_cancel
-              - pi_specialist_usage
-              - pi_specialist_handoff
               - pi_specialist_cleanup
+              - pi_specialist_handoff
+              - pi_specialist_list
+              - pi_specialist_result
+              - pi_specialist_status
+              - pi_specialist_submit
+              - pi_specialist_usage
             provides_hooks:
-              - pre_tool_call
               - on_session_finalize
+              - pre_tool_call
             provides_middleware: []
             requires_env: []
           EOF
@@ -442,17 +447,17 @@ jobs:
             - "Pi runs with host-user permissions; workspace checks are not an OS sandbox, and session-cache retention is operator-managed."
           capabilities:
             provides_tools:
-              - pi_specialist_list
-              - pi_specialist_submit
-              - pi_specialist_status
-              - pi_specialist_result
               - pi_specialist_cancel
-              - pi_specialist_usage
-              - pi_specialist_handoff
               - pi_specialist_cleanup
+              - pi_specialist_handoff
+              - pi_specialist_list
+              - pi_specialist_result
+              - pi_specialist_status
+              - pi_specialist_submit
+              - pi_specialist_usage
             provides_hooks:
-              - pre_tool_call
               - on_session_finalize
+              - pre_tool_call
             provides_middleware: []
             requires_env: []
           EOF
@@ -548,17 +553,17 @@ jobs:
             - "Pi runs with host-user permissions; workspace checks are not an OS sandbox, and session-cache retention is operator-managed."
           capabilities:
             provides_tools:
-              - pi_specialist_list
-              - pi_specialist_submit
-              - pi_specialist_status
-              - pi_specialist_result
               - pi_specialist_cancel
-              - pi_specialist_usage
-              - pi_specialist_handoff
               - pi_specialist_cleanup
+              - pi_specialist_handoff
+              - pi_specialist_list
+              - pi_specialist_result
+              - pi_specialist_status
+              - pi_specialist_submit
+              - pi_specialist_usage
             provides_hooks:
-              - pre_tool_call
               - on_session_finalize
+              - pre_tool_call
             provides_middleware: []
             requires_env: []
           EOF

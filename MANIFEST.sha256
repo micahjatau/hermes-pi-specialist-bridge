@@ -13,7 +13,7 @@ a3ff6772b6cfb063c390d48095008e77c4564b5f19ddc80d7ae6ea50977a597c  ./ci/requireme
 f9b1f865604987813d54c4b2f36708ccca0ed93ccba0e14e26c54759537a937f  ./docs/configuration.md
 315e5bb325d29a9e25eb69a589058f111fae2488b7f17320af4ede1e2fec4427  ./docs/installation.md
 af31c5a7cbe85c2700af3376761e1b03087913eaeffac66e28b9bbf8714cae12  ./examples/architect-to-reviewer/README.md
-bdd791a4b431dc43fee711305397758d62520adccc43fc7ac8792824cab4d1f0  ./.github/workflows/catalog-validation.yml
+6875d0088b6a8a0b589aa4ae56cea93e03dd22f34fab25ec8f7f2f554b124e9d  ./.github/workflows/catalog-validation.yml
 7dc0f4a7904df9a4db527b1c8b8bf1f25f42627ea9a68528321d9450aa5af93a  ./.github/workflows/ci.yml
 fe633a8a78d312fffdcd97cb799572ae021aadfca5774a76558cda68f0510147  ./.github/workflows/installation-smoke.yml
 a3732ddc709456e6468c0514179e937143bdff4c9b578b293df0311771db6b30  ./.gitignore
@@ -29,7 +29,7 @@ a29f943a7cb3942e57f9c508bf09dfdfbb48ec2897e3d8bb1510453a22fee808  ./plugin/proto
 602f914e77791250a0508d3403b336ac92a1dd7fc1539259c5a6baa62f20f27c  ./plugin/runtime.py
 60c24025095eade900d7b60bd6af5c478facc5820ef0626b7cf00613eb9f061c  ./plugin/security.py
 4bf9338c0e99a51618aa2d72783949cf5e5b0b16c99c2d9cfa439e0f17e441ed  ./plugin/transport.py
-5901440654889d1beeeb29e2014f16ab6334b0be9bfe020c62f61e78253e55e0  ./plugin.yaml
+985284f3770a3bb3cc58c7939e572ed2267c54bc1736c584ebc3e658763ab18d  ./plugin.yaml
 e6886bc37b3b93aa5eb4e56d31ed839d47282537fc79efd065ddaa2109fc5af8  ./PROVENANCE.md
 35b725ff4abcde48dad8354a316a2bf6ac38ef087f218dbb6c649e8e538a817a  ./PUBLICATION.md
 9dbfb775c306bc9a321f5c6b50532a341bde85421a6cec620cef28113591dfe7  ./README.md
