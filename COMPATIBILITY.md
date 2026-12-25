@@ -1,6 +1,15 @@
 # Compatibility matrix
 
-`0.1.0-alpha.1` is an early public GitHub prerelease, not a general support claim. The matrix records the exact versions exercised. Hosted Python `3.10`–`3.14` CI and the Pi extension type-check passed on the pre-release code baseline `0efa6dea57d95cefc9fe97079085e2c14e2824ad` (CI run [51638847578](https://github.com/micahjatau/hermes-pi-specialist-bridge/actions/runs/51638847578)). The isolated install smoke passed on that baseline (run [51638847680](https://github.com/micahjatau/hermes-pi-specialist-bridge/actions/runs/51638847680)).
+The `0.1.0-alpha.1` and `0.1.0-alpha.2` versions are early public GitHub prereleases, not general support claims. Evidence is version- and SHA-specific. Alpha.1's historical verification is preserved below; alpha.2 uses the public Hermes SDK and requires Hermes `>=1.1.0`. Validation installs are isolated, disabled, and removed; no local activation is implied.
+
+## Alpha.2 — SHA-specific evidence
+
+- Alpha.2 migrated from legacy `register(ctx)` to Hermes SDK declarations and declares `requires_hermes: ">=1.1.0"`, because Hermes `1.1.0` is the first release identified by upstream docs as shipping the SDK. Upstream tree inspection found no `hermes_sdk/` package at `v1.0.8` and 24 package paths at `v1.1.0`; this is source evidence, not a substitute for the release's official validation.
+- Local synthetic tests: `67 passed` on Python `3.14`, using the Hermes SDK source pinned to commit `064c0c9df2d1df27a813b5978bcd11fd757dcb2d`. Hosted test results must be checked on the exact commit behind the alpha.2 release tag.
+- Official manifest, `--require-sdk` admission, Plugin Doctor, native scan, isolated disabled install/removal, and below-floor results are tied to an exact SHA. Check the hosted runs for the commit behind the alpha.2 release tag; alpha.1 results and local tests do not establish alpha.2 compatibility.
+- The published alpha.1 release, its tag, and its installation remain unchanged. Do not infer alpha.2 compatibility from alpha.1's historical 1.0.8 results.
+
+## Published alpha.1 evidence
 
 | Component | Observed version | Verification status |
 |---|---:|---|
@@ -14,7 +23,7 @@
 
 ## Version limits and evidence boundaries
 
-- Python `3.10`–`3.14` is the only hosted test matrix verified here. This does not establish compatibility with every Hermes/Python combination or versions outside that matrix.
+- Hermes `1.1.0` declares Python `>=3.11,<3.15`; its pinned SDK source imports `NotRequired` from `typing`, which is unavailable on Python `3.10`. Alpha.2's hosted regression matrix therefore covers Python `3.11`–`3.14`. Alpha.1's historical Python `3.10` pass does not extend to the Hermes SDK-based alpha.2 line.
 - Node.js minimum and Pi API compatibility before `1.10.0` are not established.
 - `pi-subagents` compatibility below or above `0.90.0` is not established.
 - Hermes CLI reports `1.0.8`; the inspected source checkout's `pyproject.toml` declares `1.0.6`. This metadata mismatch is disclosed and unresolved. The observed compatibility assertion is limited to the running CLI/runtime reporting `1.0.8`.

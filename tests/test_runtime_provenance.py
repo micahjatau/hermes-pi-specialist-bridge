@@ -8,6 +8,8 @@ import sys
 import types
 from pathlib import Path
 
+from hermes_sdk import Plugin
+
 from plugin import acceptance, runtime
 
 
@@ -64,6 +66,20 @@ def _assert_verified(provenance: dict, expected_prefix: str) -> None:
                for row in provenance["moduleIdentities"])
 
 
+def test_directory_entrypoint_exports_the_sdk_declaration() -> None:
+    namespace = "hermes_plugins.pi_specialist_root_probe"
+    module = _load_package_as(PLUGIN_DIR.parent, namespace)
+    try:
+        assert isinstance(module.plugin, Plugin)
+        assert "register" not in vars(module)
+        assert {item.name for item in module.plugin.tools} == {
+            "pi_specialist_list", "pi_specialist_submit", "pi_specialist_status", "pi_specialist_result",
+            "pi_specialist_cancel", "pi_specialist_usage", "pi_specialist_handoff", "pi_specialist_cleanup",
+        }
+    finally:
+        _evict_package(namespace)
+
+
 def test_standalone_plugin_namespace_has_import_pinned_identity() -> None:
     assert runtime.__package__ == "plugin"
     provenance = runtime.runtime_provenance()
@@ -95,8 +111,11 @@ def test_hermes_directory_plugin_namespace_resolves_real_loaded_modules() -> Non
         assert module.MUTATING_TOOLS == frozenset({
             "pi_specialist_submit", "pi_specialist_handoff", "pi_specialist_cancel"
         })
-        assert module.TOOLS.keys() == sys.modules["plugin"].TOOLS.keys()
-        assert module.TOOLS == sys.modules["plugin"].TOOLS
+        assert module.TOOL_SCHEMA_FINGERPRINT.startswith("sha256:")
+        assert len(module.TOOL_SCHEMA_FINGERPRINT) == len("sha256:") + 64
+        declared = {item.name: item.schema for item in module.plugin.tools}
+        local = {item.name: item.schema for item in sys.modules["plugin"].plugin.tools}
+        assert declared == local
     finally:
         _evict_package(namespace)
 
@@ -113,9 +132,10 @@ def test_returned_provenance_cannot_mutate_the_pinned_identity() -> None:
 
 def test_tool_schema_and_permission_constants_are_part_of_identity() -> None:
     package = sys.modules["plugin"]
-    original_tools = package.TOOLS
+    original_schema_fingerprint = package.TOOL_SCHEMA_FINGERPRINT
     original_mutating = package.MUTATING_TOOLS
     original_fingerprint = runtime.runtime_provenance()["buildFingerprint"]
+    package.TOOL_SCHEMA_FINGERPRINT = "sha256:" + "0" * 64
     package.MUTATING_TOOLS = original_mutating | frozenset({"pi_specialist_unapproved_test"})
     try:
         changed = runtime.runtime_provenance()
@@ -123,7 +143,7 @@ def test_tool_schema_and_permission_constants_are_part_of_identity() -> None:
         assert changed["identityReason"] == "loaded_code_changed_since_identity_snapshot"
         assert changed["buildFingerprint"] is None
     finally:
-        package.TOOLS = original_tools
+        package.TOOL_SCHEMA_FINGERPRINT = original_schema_fingerprint
         package.MUTATING_TOOLS = original_mutating
     restored = runtime.runtime_provenance()
     assert restored["identityStatus"] == "verified"

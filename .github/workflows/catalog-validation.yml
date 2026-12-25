@@ -1,0 +1,597 @@
+name: Catalog compatibility validation
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hermes-validator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tag: v1.0.8
+            commit: a6a705983d77be85fa50121eb5f7768f4f6c321d
+          - tag: v1.1.0
+            commit: 064c0c9df2d1df27a813b5978bcd11fd757dcb2d
+    env:
+      HPSB_HERMES_TAG: ${{ matrix.tag }}
+      HPSB_HERMES_COMMIT: ${{ matrix.commit }}
+      HPSB_CATALOG_VALIDATOR_COMMIT: 66406086c0b4058286899cf0c555163b854b5023
+      HPSB_PLUGIN_ID: hermes-pi-specialist-bridge
+
+    steps:
+      - name: Prepare disposable homes and check for model credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            printf 'HOME=%s\n' "$RUNNER_TEMP/hpsb-catalog-home"
+            printf 'HERMES_HOME=%s\n' "$RUNNER_TEMP/hpsb-catalog-hermes-home"
+            printf 'HPSB_HERMES_BIN=%s\n' "$RUNNER_TEMP/hpsb-catalog-hermes-home/hermes-agent/.hermes/bin/hermes"
+            printf 'HPSB_PI_WRAPPER=%s\n' "$RUNNER_TEMP/hpsb-pi-wrapper"
+            printf 'HPSB_PI_AGENT_DIR=%s\n' "$RUNNER_TEMP/hpsb-catalog-home/.pi/agent"
+            printf 'HPSB_PI_TOOLS=%s/ci/installation-smoke-tools/node_modules\n' "$GITHUB_WORKSPACE"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/hpsb-catalog-home" "$RUNNER_TEMP/hpsb-catalog-hermes-home" "$RUNNER_TEMP/hpsb-hermes-source" "$RUNNER_TEMP/hpsb-catalog-evidence"
+          for key in OPENAI_API_KEY ANTHROPIC_API_KEY OPENROUTER_API_KEY GEMINI_API_KEY GOOGLE_API_KEY XAI_API_KEY MISTRAL_API_KEY GROQ_API_KEY DEEPSEEK_API_KEY CEREBRAS_API_KEY ZAI_API_KEY; do
+            if [[ -n "${!key:-}" ]]; then
+              echo "Unexpected model API credential in runner environment: $key" >&2
+              exit 1
+            fi
+          done
+          printf 'Ephemeral HOME/HERMES_HOME; no model API credentials are present.\n'
+
+      - name: Checkout candidate source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12.10"
+
+      - name: Install exact Hermes release in isolated home
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C "$RUNNER_TEMP/hpsb-hermes-source" init -q
+          git -C "$RUNNER_TEMP/hpsb-hermes-source" remote add origin https://github.com/NousResearch/hermes-agent.git
+          git -C "$RUNNER_TEMP/hpsb-hermes-source" fetch --quiet --depth 1 origin "refs/tags/$HPSB_HERMES_TAG"
+          git -C "$RUNNER_TEMP/hpsb-hermes-source" checkout --quiet --detach "$HPSB_HERMES_COMMIT"
+          test "$(git -C "$RUNNER_TEMP/hpsb-hermes-source" rev-parse HEAD)" = "$HPSB_HERMES_COMMIT"
+          "$RUNNER_TEMP/hpsb-hermes-source/scripts/install.sh" \
+            --commit "$HPSB_HERMES_COMMIT" \
+            --branch main \
+            --dir "$HERMES_HOME/hermes-agent" \
+            --hermes-home "$HERMES_HOME" \
+            --skip-setup \
+            --skip-browser \
+            --skip-computer-use \
+            --no-gateway-service
+          "$HPSB_HERMES_BIN" --version | tee "$RUNNER_TEMP/hpsb-catalog-evidence/hermes-version.txt"
+          grep -Fq "$HPSB_HERMES_TAG" "$RUNNER_TEMP/hpsb-catalog-evidence/hermes-version.txt"
+          grep -Fq "${HPSB_HERMES_COMMIT:0:12}" "$RUNNER_TEMP/hpsb-catalog-evidence/hermes-version.txt"
+
+      - name: Verify the intentional Hermes 1.0.8 below-floor rejection
+        if: matrix.tag == 'v1.0.8'
+        shell: bash
+        run: |
+          set -euo pipefail
+          validation="$RUNNER_TEMP/hpsb-catalog-evidence/plugin-validation.json"
+          validation_status=0
+          "$HPSB_HERMES_BIN" plugins validate --install-deps --json "$GITHUB_WORKSPACE" > "$validation" || validation_status=$?
+          if [[ "$validation_status" -ne 1 ]]; then
+            echo "Expected Hermes 1.0.8 validation to reject this SDK plugin with exit 1; got $validation_status" >&2
+            exit 1
+          fi
+          python - "$validation" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          result = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          checks = {item.get("name"): item for item in result.get("checks", [])}
+          failed = {name for name, item in checks.items() if item.get("ok") is not True}
+          if result.get("ok") is not False or failed != {"capability probe"}:
+              raise SystemExit(f"Expected only the SDK capability probe to reject the candidate below its Hermes floor; got {failed}")
+          requirement = checks.get("requires_hermes")
+          if not requirement or requirement.get("ok") is not True:
+              raise SystemExit("The >=1.1.0 requires_hermes declaration did not pass syntax validation")
+          detail = str(checks["capability probe"].get("detail", ""))
+          if "hermes_sdk" not in detail:
+              raise SystemExit(f"Below-floor probe did not fail because the SDK is unavailable: {detail}")
+          print("PASS: Hermes 1.0.8 admission rejects the SDK entry at its isolated capability probe; manifest floor is valid.")
+          PY
+          cat "$validation"
+
+      - name: Check out the current catalog validator source
+        if: matrix.tag == 'v1.1.0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          validator_root="$RUNNER_TEMP/hpsb-current-catalog"
+          mkdir -p "$validator_root"
+          git -C "$validator_root" init -q
+          git -C "$validator_root" remote add origin https://github.com/NousResearch/hermes-agent.git
+          git -C "$validator_root" sparse-checkout init --cone
+          git -C "$validator_root" sparse-checkout set scripts
+          git -C "$validator_root" fetch --quiet --depth 1 --filter=blob:none origin "$HPSB_CATALOG_VALIDATOR_COMMIT"
+          git -C "$validator_root" checkout --quiet --detach "$HPSB_CATALOG_VALIDATOR_COMMIT"
+          test "$(git -C "$validator_root" rev-parse HEAD)" = "$HPSB_CATALOG_VALIDATOR_COMMIT"
+          printf 'Current catalog validation source: %s\n' "$HPSB_CATALOG_VALIDATOR_COMMIT"
+
+      - name: Set up Node.js for isolated Pi RPC smoke
+        if: matrix.tag == 'v1.1.0'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22.23.4"
+
+      - name: Install pinned Pi and pi-subagents dependencies
+        if: matrix.tag == 'v1.1.0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --prefix ci/installation-smoke-tools --ignore-scripts --no-audit --no-fund
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const root = path.join(process.env.GITHUB_WORKSPACE, 'ci/installation-smoke-tools/node_modules');
+          const versions = {
+            pi: JSON.parse(fs.readFileSync(path.join(root, '@earendil-works/pi-coding-agent/package.json'), 'utf8')).version,
+            piSubagents: JSON.parse(fs.readFileSync(path.join(root, 'pi-subagents/package.json'), 'utf8')).version,
+          };
+          if (versions.pi !== '1.10.0' || versions.piSubagents !== '0.90.0') {
+            throw new Error(`Unexpected Pi dependency versions: ${JSON.stringify(versions)}`);
+          }
+          console.log(`Pi ${versions.pi}; pi-subagents ${versions.piSubagents}`);
+          NODE
+          node_bin="$(command -v node)"
+          pi_entry="$HPSB_PI_TOOLS/@earendil-works/pi-coding-agent/dist/bundle/cli.js"
+          subagents_extension="$HPSB_PI_TOOLS/pi-subagents/bundle/index.js"
+          test -f "$pi_entry"
+          test -f "$subagents_extension"
+          cat > "$HPSB_PI_WRAPPER" <<EOF
+          #!/bin/sh
+          exec "$node_bin" "$pi_entry" --agent-dir "$HPSB_PI_AGENT_DIR" --no-extensions --no-mcp --no-skills --extension "$subagents_extension" "\$@"
+          EOF
+          chmod 700 "$HPSB_PI_WRAPPER"
+
+      - name: Generate exact-SHA community catalog entry
+        if: matrix.tag == 'v1.1.0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          entry_dir="$RUNNER_TEMP/hpsb-generated-catalog/plugin-catalog"
+          mkdir -p "$entry_dir"
+          entry="$entry_dir/hermes-pi-specialist-bridge.yaml"
+          cat > "$entry" <<EOF
+          name: hermes-pi-specialist-bridge
+          repo: https://github.com/micahjatau/hermes-pi-specialist-bridge
+          sha: $GITHUB_SHA
+          description: "Explicitly invoke and review configured Pi specialist workflows from Hermes CLI with native approvals."
+          maintainer: Micah Jatau
+          tier: community
+          category: tools
+          requires_hermes: ">=1.1.0"
+          version: "0.1.0-alpha.2"
+          readme: true
+          platforms:
+            - linux
+          known_issues:
+            - "Pi runs with host-user permissions; workspace checks are not an OS sandbox."
+            - "Per-conversation/workspace session cache persists under the configured root without automatic retention or deletion."
+          capabilities:
+            provides_tools:
+              - pi_specialist_cancel
+              - pi_specialist_cleanup
+              - pi_specialist_handoff
+              - pi_specialist_list
+              - pi_specialist_result
+              - pi_specialist_status
+              - pi_specialist_submit
+              - pi_specialist_usage
+            provides_hooks:
+              - on_session_finalize
+              - pre_tool_call
+            provides_middleware: []
+            requires_env: []
+          EOF
+          printf 'HPSB_CATALOG_ENTRY=%s\n' "$entry" >> "$GITHUB_ENV"
+          cp "$entry" "$RUNNER_TEMP/hpsb-catalog-evidence/catalog-entry.yaml"
+          printf 'Generated catalog entry for exact candidate SHA %s.\n' "$GITHUB_SHA"
+
+      - name: Run current catalog structural and payload checks
+        if: matrix.tag == 'v1.1.0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check 'ruamel.yaml==0.18.17'
+          python "$RUNNER_TEMP/hpsb-current-catalog/scripts/validate_plugin_catalog.py" "$HPSB_CATALOG_ENTRY"
+          python "$RUNNER_TEMP/hpsb-current-catalog/scripts/scan_plugin_payloads.py" "$GITHUB_WORKSPACE"
+          python - "$HPSB_CATALOG_ENTRY" "$GITHUB_WORKSPACE/plugin.yaml" <<'PY'
+          import os
+          import sys
+          from pathlib import Path
+          from ruamel.yaml import YAML
+
+          yaml = YAML(typ="safe")
+          entry = yaml.load(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          manifest = yaml.load(Path(sys.argv[2]).read_text(encoding="utf-8"))
+          declared = entry.get("capabilities", {})
+          pairs = {
+              "provides_tools": manifest.get("provides_tools", []),
+              "provides_hooks": manifest.get("provides_hooks", []),
+              "provides_middleware": manifest.get("provides_middleware", []),
+              "requires_env": manifest.get("requires_env", []),
+          }
+          for key, registered_declarations in pairs.items():
+              catalog_values = declared.get(key, [])
+              if len(catalog_values) != len(set(catalog_values)):
+                  raise SystemExit(f"Duplicate catalog capability in {key}: {catalog_values}")
+              if set(catalog_values) != set(registered_declarations):
+                  raise SystemExit(f"Catalog/manifest capability mismatch for {key}: {catalog_values} != {registered_declarations}")
+          if entry.get("sha") != os.environ["GITHUB_SHA"]:
+              raise SystemExit("Catalog entry does not pin the exact candidate SHA")
+          print("PASS: catalog capabilities match the plugin manifest; registered parity is checked by Hermes below.")
+          PY
+
+      - name: Check generated SDK manifest against Hermes 1.1.0
+        if: matrix.tag == 'v1.1.0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$HPSB_HERMES_BIN" plugins manifest "$GITHUB_WORKSPACE" --check
+
+      - name: Run official Hermes validator, native scanner, and Plugin Doctor
+        if: matrix.tag == 'v1.1.0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          validation="$RUNNER_TEMP/hpsb-catalog-evidence/plugin-validation.json"
+          doctor="$RUNNER_TEMP/hpsb-catalog-evidence/plugin-doctor.log"
+          "$HPSB_HERMES_BIN" plugins validate --install-deps --require-sdk --catalog-entry "$HPSB_CATALOG_ENTRY" --json "$GITHUB_WORKSPACE" > "$validation"
+          "$HPSB_HERMES_BIN" plugins doctor --ci "$GITHUB_WORKSPACE" > "$doctor" 2>&1
+          python - "$validation" "$doctor" <<'PY'
+          import json
+          import re
+          import sys
+          from pathlib import Path
+
+          validation_path, doctor_path = map(Path, sys.argv[1:])
+          result = json.loads(validation_path.read_text(encoding="utf-8"))
+          if result.get("ok") is not True:
+              raise SystemExit("Official Hermes plugin validator did not return ok=true")
+          checks = {item.get("name"): item for item in result.get("checks", [])}
+          required = {
+              "manifest fields", "requires_hermes", "config schema", "requires_env",
+              "capability probe", "declared tools", "declared hooks", "declared middleware",
+              "built-in tool collisions", "security scan", "no core override", "Python SDK",
+          }
+          failed = sorted(name for name in required if checks.get(name, {}).get("ok") is not True)
+          if failed:
+              raise SystemExit(f"Required Hermes validation checks failed: {failed}")
+          scan_detail = str(checks["security scan"].get("detail", ""))
+          if scan_detail not in {"safe", "caution"}:
+              raise SystemExit(f"Unexpected native scanner result: {scan_detail}")
+          doctor_text = doctor_path.read_text(encoding="utf-8")
+          if "runtime discovery, manifest parsing, import, and registration passed" not in doctor_text:
+              raise SystemExit("Plugin Doctor did not report successful runtime discovery/import/registration")
+          if not re.search(r"registrations:\s*8 tool\(s\),\s*2 hook\(s\)", doctor_text):
+              raise SystemExit("Plugin Doctor did not register exactly eight tools and two hooks")
+          print(f"PASS: Hermes 1.1.0 SDK admission; native security scan={scan_detail}; Plugin Doctor registered 8 tools and 2 hooks.")
+          print("Scanner warnings:", json.dumps(result.get("warnings", []), sort_keys=True))
+          PY
+          cat "$validation"
+          cat "$doctor"
+
+      - name: Install candidate from exact repository SHA, disabled
+        if: matrix.tag == 'v1.1.0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$HPSB_HERMES_BIN" plugins install "$GITHUB_REPOSITORY" \
+            --ref "$GITHUB_SHA" --no-deps --no-enable
+          plugin_path="$HERMES_HOME/plugins/$HPSB_PLUGIN_ID"
+          test -d "$plugin_path"
+          installed_sha="$(git -C "$plugin_path" rev-parse HEAD)"
+          test "$installed_sha" = "$GITHUB_SHA"
+          printf 'Installed %s from %s at %s, explicitly disabled.\n' "$HPSB_PLUGIN_ID" "$GITHUB_REPOSITORY" "$installed_sha"
+
+      - name: Verify installed-disabled state and Plugin Doctor
+        if: matrix.tag == 'v1.1.0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          plugin_path="$HERMES_HOME/plugins/$HPSB_PLUGIN_ID"
+          list_json="$RUNNER_TEMP/hpsb-catalog-evidence/plugin-list.json"
+          validation_json="$RUNNER_TEMP/hpsb-catalog-evidence/installed-validation.json"
+          doctor_log="$RUNNER_TEMP/hpsb-catalog-evidence/installed-plugin-doctor.log"
+          "$HPSB_HERMES_BIN" plugins list --user --json > "$list_json"
+          "$HPSB_HERMES_BIN" plugins validate --require-sdk --json "$plugin_path" > "$validation_json"
+          "$HPSB_HERMES_BIN" plugins doctor --ci "$plugin_path" > "$doctor_log" 2>&1
+          python - "$list_json" "$validation_json" "$doctor_log" "$HPSB_PLUGIN_ID" <<'PY'
+          import json
+          import re
+          import sys
+          from pathlib import Path
+
+          list_path, validation_path, doctor_path, plugin_id = sys.argv[1:]
+          rows = json.loads(Path(list_path).read_text(encoding="utf-8"))
+          installed = [row for row in rows if row.get("name") == plugin_id]
+          if len(installed) != 1 or installed[0].get("status") != "not enabled":
+              raise SystemExit(f"Plugin discovery/disabled state mismatch: {installed!r}")
+          validation = json.loads(Path(validation_path).read_text(encoding="utf-8"))
+          if validation.get("ok") is not True:
+              raise SystemExit("Installed plugin validation failed")
+          doctor = Path(doctor_path).read_text(encoding="utf-8")
+          if "runtime discovery, manifest parsing, import, and registration passed" not in doctor:
+              raise SystemExit("Installed Plugin Doctor did not report successful registration")
+          if not re.search(r"registrations:\s*8 tool\(s\),\s*2 hook\(s\)", doctor):
+              raise SystemExit("Installed Plugin Doctor did not register exactly eight tools and two hooks")
+          print("PASS: exact-SHA repository install is discoverable, disabled, and registers 8 tools/2 hooks.")
+          PY
+
+      - name: Install pinned Python dependencies for offline RPC smoke
+        if: matrix.tag == 'v1.1.0'
+        run: python -m pip install -r ci/requirements-test.lock --require-hashes --disable-pip-version-check
+
+      - name: Exercise offline Pi RPC and graceful shutdown
+        if: matrix.tag == 'v1.1.0'
+        shell: bash
+        env:
+          PYTHONPATH: ${{ runner.temp }}/hpsb-hermes-source
+        run: |
+          set -euo pipefail
+          python scripts/installation_smoke.py | tee "$RUNNER_TEMP/hpsb-catalog-evidence/offline-rpc-smoke.json"
+
+      - name: Uninstall candidate and verify clean disposable state
+        if: always() && matrix.tag == 'v1.1.0'
+        shell: bash
+        run: |
+          set -u
+          cleanup_failed=0
+          plugin_path="$HERMES_HOME/plugins/$HPSB_PLUGIN_ID"
+          if [[ -x "$HPSB_HERMES_BIN" && -d "$plugin_path" ]]; then
+            "$HPSB_HERMES_BIN" plugins remove "$HPSB_PLUGIN_ID" || cleanup_failed=1
+          fi
+          if [[ -e "$plugin_path" ]]; then
+            echo "Plugin directory remains after uninstall: $plugin_path" >&2
+            cleanup_failed=1
+          fi
+          if [[ -x "$HPSB_HERMES_BIN" ]]; then
+            after_json="$RUNNER_TEMP/hpsb-catalog-evidence/plugin-list-after-remove.json"
+            if "$HPSB_HERMES_BIN" plugins list --user --json > "$after_json"; then
+              if ! python - "$after_json" "$HPSB_PLUGIN_ID" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          rows = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          plugin_id = sys.argv[2]
+          if any(row.get("name") == plugin_id for row in rows):
+              raise SystemExit("Plugin remains discoverable after uninstall")
+          print("PASS: plugin is absent from discovery after uninstall")
+          PY
+              then
+                cleanup_failed=1
+              fi
+            else
+              cleanup_failed=1
+            fi
+          fi
+          if [[ -n "$(git -C "$GITHUB_WORKSPACE" status --porcelain)" ]]; then
+            echo 'The checked-out candidate repository was modified by the install smoke.' >&2
+            git -C "$GITHUB_WORKSPACE" status --short >&2
+            cleanup_failed=1
+          fi
+          if [[ "$cleanup_failed" -ne 0 ]]; then
+            echo 'Isolated installation cleanup did not complete successfully.' >&2
+            exit 1
+          fi
+          echo 'PASS: disabled install removed; only ephemeral runner state remains.'
+
+      - name: Upload public-safe validator evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hermes-validation-${{ matrix.tag }}-${{ github.sha }}
+          path: ${{ runner.temp }}/hpsb-catalog-evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  current-catalog-structural:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      HPSB_CATALOG_VALIDATOR_COMMIT: 66406086c0b4058286899cf0c555163b854b5023
+    steps:
+      - name: Checkout current Hermes catalog contract
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: NousResearch/hermes-agent
+          ref: ${{ env.HPSB_CATALOG_VALIDATOR_COMMIT }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Checkout exact candidate source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ github.sha }}
+          path: candidate-source
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Prepare catalog entry for this exact SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C "$GITHUB_WORKSPACE/candidate-source" rev-parse HEAD)" = "$GITHUB_SHA"
+          entry_dir="$RUNNER_TEMP/hpsb-generated-catalog/plugin-catalog"
+          mkdir -p "$entry_dir"
+          entry="$entry_dir/hermes-pi-specialist-bridge.yaml"
+          cat > "$entry" <<EOF
+          name: hermes-pi-specialist-bridge
+          repo: https://github.com/micahjatau/hermes-pi-specialist-bridge
+          sha: $GITHUB_SHA
+          description: "Explicitly invoke and review configured Pi specialist workflows from Hermes CLI with native approvals."
+          maintainer: Micah Jatau
+          tier: community
+          category: tools
+          requires_hermes: ">=1.1.0"
+          version: "0.1.0-alpha.2"
+          readme: true
+          platforms:
+            - linux
+          known_issues:
+            - "Pi runs with host-user permissions; workspace checks are not an OS sandbox."
+            - "Per-conversation/workspace session cache persists under the configured root without automatic retention or deletion."
+          capabilities:
+            provides_tools:
+              - pi_specialist_cancel
+              - pi_specialist_cleanup
+              - pi_specialist_handoff
+              - pi_specialist_list
+              - pi_specialist_result
+              - pi_specialist_status
+              - pi_specialist_submit
+              - pi_specialist_usage
+            provides_hooks:
+              - on_session_finalize
+              - pre_tool_call
+            provides_middleware: []
+            requires_env: []
+          EOF
+          printf 'HPSB_CATALOG_ENTRY=%s\n' "$entry" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/hpsb-catalog-structural-evidence"
+          cp "$entry" "$RUNNER_TEMP/hpsb-catalog-structural-evidence/catalog-entry.yaml"
+      - name: Set up Python for the current structural validator
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.11"
+      - name: Install the pinned YAML validator dependency
+        run: python -m pip install --disable-pip-version-check 'ruamel.yaml==0.18.17'
+      - name: Validate current catalog schema and candidate payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/validate_plugin_catalog.py "$HPSB_CATALOG_ENTRY"
+          python scripts/scan_plugin_payloads.py "$GITHUB_WORKSPACE/candidate-source"
+          printf 'PASS: current catalog structural and unscannable-payload checks at %s.\n' "$GITHUB_SHA" | tee "$RUNNER_TEMP/hpsb-catalog-structural-evidence/result.txt"
+      - name: Upload structural evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: catalog-structural-${{ github.sha }}
+          path: ${{ runner.temp }}/hpsb-catalog-structural-evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  current-catalog-pinned-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      HPSB_CATALOG_VALIDATOR_COMMIT: 66406086c0b4058286899cf0c555163b854b5023
+    steps:
+      - name: Checkout current Hermes catalog source and full history
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: NousResearch/hermes-agent
+          ref: ${{ env.HPSB_CATALOG_VALIDATOR_COMMIT }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Checkout exact candidate source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ github.sha }}
+          path: candidate-source
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Prepare isolated current Hermes home and verify no model credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            printf 'HOME=%s\n' "$RUNNER_TEMP/hpsb-current-catalog-home"
+            printf 'HERMES_HOME=%s\n' "$RUNNER_TEMP/hpsb-current-catalog-hermes-home"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/hpsb-current-catalog-home" "$RUNNER_TEMP/hpsb-current-catalog-hermes-home" "$RUNNER_TEMP/hpsb-current-catalog-evidence"
+          for key in OPENAI_API_KEY ANTHROPIC_API_KEY OPENROUTER_API_KEY GEMINI_API_KEY GOOGLE_API_KEY XAI_API_KEY MISTRAL_API_KEY GROQ_API_KEY DEEPSEEK_API_KEY CEREBRAS_API_KEY ZAI_API_KEY; do
+            if [[ -n "${!key:-}" ]]; then
+              echo "Unexpected model API credential in runner environment: $key" >&2
+              exit 1
+            fi
+          done
+      - name: Set up the current Hermes catalog CI toolchain
+        uses: ./.github/actions/setup-pm
+        with:
+          toolchain: python
+          extras: '[]'
+      - name: Prepare the exact-SHA catalog entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C "$GITHUB_WORKSPACE/candidate-source" rev-parse HEAD)" = "$GITHUB_SHA"
+          entry_dir="$RUNNER_TEMP/hpsb-current-catalog-entry/plugin-catalog"
+          mkdir -p "$entry_dir"
+          entry="$entry_dir/hermes-pi-specialist-bridge.yaml"
+          cat > "$entry" <<EOF
+          name: hermes-pi-specialist-bridge
+          repo: https://github.com/micahjatau/hermes-pi-specialist-bridge
+          sha: $GITHUB_SHA
+          description: "Explicitly invoke and review configured Pi specialist workflows from Hermes CLI with native approvals."
+          maintainer: Micah Jatau
+          tier: community
+          category: tools
+          requires_hermes: ">=1.1.0"
+          version: "0.1.0-alpha.2"
+          readme: true
+          platforms:
+            - linux
+          known_issues:
+            - "Pi runs with host-user permissions; workspace checks are not an OS sandbox."
+            - "Per-conversation/workspace session cache persists under the configured root without automatic retention or deletion."
+          capabilities:
+            provides_tools:
+              - pi_specialist_cancel
+              - pi_specialist_cleanup
+              - pi_specialist_handoff
+              - pi_specialist_list
+              - pi_specialist_result
+              - pi_specialist_status
+              - pi_specialist_submit
+              - pi_specialist_usage
+            provides_hooks:
+              - on_session_finalize
+              - pre_tool_call
+            provides_middleware: []
+            requires_env: []
+          EOF
+          printf 'HPSB_CATALOG_ENTRY=%s\n' "$entry" >> "$GITHUB_ENV"
+          cp "$entry" "$RUNNER_TEMP/hpsb-current-catalog-evidence/catalog-entry.yaml"
+      - name: Run the current pinned-source admission gate with SDK enforcement
+        shell: bash
+        env:
+          CHANGED_FILES: ${{ runner.temp }}/hpsb-current-catalog-entry/plugin-catalog/hermes-pi-specialist-bridge.yaml
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          set -euo pipefail
+          python3 -I "$GITHUB_WORKSPACE/scripts/validate_plugin_catalog.py" "$HPSB_CATALOG_ENTRY"
+          python3 -I "$GITHUB_WORKSPACE/scripts/ci/catalog_validate_pinned_entries.py" --require-sdk-for-added 2>&1 | tee "$RUNNER_TEMP/hpsb-current-catalog-evidence/pinned-source-admission.log"
+      - name: Upload current catalog admission evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: catalog-admission-${{ github.sha }}
+          path: ${{ runner.temp }}/hpsb-current-catalog-evidence/
+          if-no-files-found: warn
+          retention-days: 14

@@ -9,7 +9,7 @@ This is illustrative only; replace paths with a dedicated disposable workspace a
 ```yaml
 plugins:
   entries:
-    pi-specialist-bridge:
+    hermes-pi-specialist-bridge:
       enabled: false
       settings:
         workspace_root: "/path/to/disposable-workspace-root"
@@ -35,7 +35,7 @@ If `reviewer_specialist` is set, it must name an available `direct` specialist. 
 2. Verify each configured name resolves to the intended user-scope agent file; do not include an agent definition you would not authorize to run under the host's normal Pi permissions.
 3. Set `agent_dir` and `session_root` explicitly if the defaults are not appropriate. Restrict access to session data at the OS level.
 4. Configure `reviewer_specialist` only after verifying it is `direct` and its agent definition is suitable for the intended review task.
-5. Keep Hermes' native approval behavior enabled. Do not grant built-in-tool overrides or auto-approve bridge calls.
-6. Use `hermes plugins config pi-specialist-bridge` to inspect/edit declared settings after a future authorized installation. Confirm the effective toolset in a disposable session before sending any task.
+5. Keep Hermes' native approval behavior enabled. Do not use `--yolo`, `approvals.mode: off`, built-in-tool overrides, or auto-approve bridge calls. The bridge cannot override a host-wide approval bypass.
+6. Use `hermes plugins config hermes-pi-specialist-bridge` to inspect/edit declared settings after a future authorized installation. The toolset defaults to the local CLI surface and the plugin blocks tool calls outside a normal interactive local CLI turn. Confirm the effective toolset in a disposable session before sending any task.
 
-Changing settings does not create an approval. Any mutating tool call still requires a native one-call human approval for the exact canonical arguments.
+Changing settings does not create an approval. Every mutating call receives a fresh, nonce-scoped native approval key bound to the exact canonical arguments, so an earlier session/permanent grant cannot match a later call. Hermes remains the final approval authority; the bridge does not override explicit host-wide approval bypass settings.

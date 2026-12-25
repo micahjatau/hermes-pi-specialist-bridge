@@ -1,5 +1,5 @@
-"""Public Hermes directory-plugin entry point."""
+"""Hermes SDK directory-plugin entry point."""
 
-from .plugin import register
+from .plugin import plugin
 
-__all__ = ["register"]
+__all__ = ["plugin"]

@@ -1,10 +1,10 @@
 # Installation, upgrade, rollback, and removal
 
-`0.1.0-alpha.1` is an early public alpha. Start in a disposable, non-production workspace. The smoke verification installed the release candidate with the plugin disabled; it did not enable the plugin or run a specialist task. The plugin does not technically enforce a CLI-only boundary, and `workspace_root` is path validation rather than an OS sandbox.
+`0.1.0-alpha.2` is an early GitHub prerelease for Hermes Agent `>=1.1.0`; use only its immutable release tag and start in a disposable, non-production workspace. The earlier alpha.1 tag remains unchanged. Validation installs leave the plugin disabled and do not run a specialist task. Alpha.2 defaults the toolset to the CLI surface and blocks non-interactive/non-CLI calls in both the hook and tool handlers. `workspace_root` remains path validation rather than an OS sandbox.
 
 ## Prerequisites
 
-- Hermes Agent `1.0.8`
+- Hermes Agent `>=1.1.0`; alpha.2 uses the public Hermes Python SDK. Hermes `1.0.8` is below the declared floor and is expected to reject the candidate.
 - Pi `1.10.0` and `pi-subagents` `0.90.0`
 - Node.js `22.23.4` for the Pi extension
 - User-scope Pi agent definitions for the specialist names you configure
@@ -13,12 +13,12 @@ These host projects and their dependencies are separate from this plugin and are
 
 ## Install and validate (plugin stays disabled)
 
-Hermes `--ref` accepts a 40-character commit SHA, not a tag name. Resolve the lightweight `v0.1.0-alpha.1` release tag and install that exact revision with dependency installation and activation explicitly skipped:
+Hermes `--ref` accepts a 40-character commit SHA, not a tag name. Resolve the lightweight `v0.1.0-alpha.2` release tag and install that exact revision with dependency installation and activation explicitly skipped:
 
 ```sh
 RELEASE_COMMIT_SHA="$(git ls-remote --exit-code \
   https://github.com/micahjatau/hermes-pi-specialist-bridge.git \
-  refs/tags/v0.1.0-alpha.1 | awk 'NR == 1 { print $1 }')"
+  refs/tags/v0.1.0-alpha.2 | awk 'NR == 1 { print $1 }')"
 test "${#RELEASE_COMMIT_SHA}" -eq 40
 hermes plugins install micahjatau/hermes-pi-specialist-bridge \
   --ref "$RELEASE_COMMIT_SHA" --no-deps --no-enable
@@ -33,7 +33,7 @@ Confirm the plugin is listed but not enabled. Then configure `workspace_root`, `
 hermes plugins config hermes-pi-specialist-bridge
 ```
 
-Review every configured Pi agent and its available tools. Keep native Hermes per-call approvals enabled; do not grant built-in-tool overrides. Only enable the plugin after a separate operator review and authorization. Use it only from an authorized CLI session, for example:
+Review every configured Pi agent and its available tools. Keep native Hermes approvals enabled; do not use `--yolo` or `approvals.mode: off`, and do not grant built-in-tool overrides. Each mutating call receives a fresh approval key, so a prior grant cannot match it. Only enable the plugin after a separate operator review and authorization. Use it only from a normal interactive local CLI session, for example:
 
 ```sh
 hermes chat --toolsets pi_specialist
@@ -42,11 +42,12 @@ hermes chat --toolsets pi_specialist
 ## Local directory validation (no install or activation)
 
 ```sh
+hermes plugins manifest /path/to/hermes-pi-specialist-bridge --check
+hermes plugins validate /path/to/hermes-pi-specialist-bridge --require-sdk
 hermes plugins doctor --ci /path/to/hermes-pi-specialist-bridge
-hermes plugins validate /path/to/hermes-pi-specialist-bridge
 ```
 
-These commands validate a directory and do not install or enable it. Do not copy this candidate over an existing plugin directory. Local validation is not a substitute for installing the immutable release tag in a disposable home.
+These commands validate a directory and do not install or enable it, but the SDK capability probe imports plugin code. Run them only on trusted source; the temporary profile is not a security sandbox. Do not copy this release over an existing plugin directory. Alpha.2 official validation is specific to the pinned release SHA; local validation is not a substitute for that SHA's hosted catalog workflow.
 
 ## Upgrade
 

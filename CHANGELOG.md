@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-alpha.2
+
+- Migrated the directory plugin from legacy `register(ctx)` to Hermes SDK declarations and exact native registration adapters.
+- Declared a Hermes floor of `>=1.1.0`; Hermes `1.0.8` is intentionally below the SDK floor.
+- Kept the bridge CLI-only and explicit, with fail-closed surface guards and nonce-scoped native exact-argument approval requests.
+- Added a pinned Hermes SDK source checkout and Pydantic to the hash-locked synthetic-test graph; local tests passed (`67 passed`) on Python `3.14` against the pinned SDK source.
+- Added SHA-specific official manifest, admission, Plugin Doctor, native scan, below-floor, and isolated installation checks. Catalog submission is a separate, human-reviewed pull request; use the hosted evidence for the exact release commit.
+
 ## 0.1.0-alpha.1 — public GitHub prerelease
 
 - Packaged a CLI-only Hermes toolset and narrow Pi RPC extension for explicitly invoked native specialist runs.

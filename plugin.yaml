@@ -1,9 +1,10 @@
 name: hermes-pi-specialist-bridge
-version: "0.1.0-alpha.1"
+version: "0.1.0-alpha.2"
 manifest_version: 2
+requires_hermes: ">=1.1.0"
 license: "Apache-2.0"
 homepage: "https://github.com/micahjatau/hermes-pi-specialist-bridge"
-description: "CLI-only, explicitly invoked Hermes tools for human-supervised Pi specialist runs; native approvals and Pi execution semantics remain authoritative."
+description: "SDK-based, interactive CLI-only, explicitly invoked Hermes tools for human-supervised Pi specialist runs; native approvals and Pi execution semantics remain authoritative."
 author: "Micah Jatau"
 tags:
   - hermes
@@ -11,17 +12,17 @@ tags:
   - specialist
   - workflow
 provides_tools:
-  - pi_specialist_list
-  - pi_specialist_submit
-  - pi_specialist_status
-  - pi_specialist_result
   - pi_specialist_cancel
-  - pi_specialist_usage
-  - pi_specialist_handoff
   - pi_specialist_cleanup
+  - pi_specialist_handoff
+  - pi_specialist_list
+  - pi_specialist_result
+  - pi_specialist_status
+  - pi_specialist_submit
+  - pi_specialist_usage
 provides_hooks:
-  - pre_tool_call
   - on_session_finalize
+  - pre_tool_call
 config_schema:
   workspace_root:
     type: str
