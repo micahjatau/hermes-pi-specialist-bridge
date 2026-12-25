@@ -178,7 +178,7 @@ jobs:
           repo: https://github.com/micahjatau/hermes-pi-specialist-bridge
           sha: $GITHUB_SHA
           description: "Explicitly invoke and review configured Pi specialist workflows from Hermes CLI with native approvals."
-          maintainer: micahjatau
+          maintainer: Micah Jatau
           tier: community
           category: tools
           requires_hermes: ">=1.1.0"
@@ -187,7 +187,8 @@ jobs:
           platforms:
             - linux
           known_issues:
-            - "Pi runs with host-user permissions; workspace checks are not an OS sandbox, and session-cache retention is operator-managed."
+            - "Pi runs with host-user permissions; workspace checks are not an OS sandbox."
+            - "Per-conversation/workspace session cache persists under the configured root without automatic retention or deletion."
           capabilities:
             provides_tools:
               - pi_specialist_cancel
@@ -441,7 +442,7 @@ jobs:
           repo: https://github.com/micahjatau/hermes-pi-specialist-bridge
           sha: $GITHUB_SHA
           description: "Explicitly invoke and review configured Pi specialist workflows from Hermes CLI with native approvals."
-          maintainer: micahjatau
+          maintainer: Micah Jatau
           tier: community
           category: tools
           requires_hermes: ">=1.1.0"
@@ -450,7 +451,8 @@ jobs:
           platforms:
             - linux
           known_issues:
-            - "Pi runs with host-user permissions; workspace checks are not an OS sandbox, and session-cache retention is operator-managed."
+            - "Pi runs with host-user permissions; workspace checks are not an OS sandbox."
+            - "Per-conversation/workspace session cache persists under the configured root without automatic retention or deletion."
           capabilities:
             provides_tools:
               - pi_specialist_cancel
@@ -547,7 +549,7 @@ jobs:
           repo: https://github.com/micahjatau/hermes-pi-specialist-bridge
           sha: $GITHUB_SHA
           description: "Explicitly invoke and review configured Pi specialist workflows from Hermes CLI with native approvals."
-          maintainer: micahjatau
+          maintainer: Micah Jatau
           tier: community
           category: tools
           requires_hermes: ">=1.1.0"
@@ -556,7 +558,8 @@ jobs:
           platforms:
             - linux
           known_issues:
-            - "Pi runs with host-user permissions; workspace checks are not an OS sandbox, and session-cache retention is operator-managed."
+            - "Pi runs with host-user permissions; workspace checks are not an OS sandbox."
+            - "Per-conversation/workspace session cache persists under the configured root without automatic retention or deletion."
           capabilities:
             provides_tools:
               - pi_specialist_cancel

@@ -1,6 +1,6 @@
 # Installation, upgrade, rollback, and removal
 
-`0.1.0-alpha.1` is the latest published early alpha. `0.1.0-alpha.2` is an untagged, unreleased catalog-preparation candidate; do not install it as a release. Start in a disposable, non-production workspace. The original smoke verification installed alpha.1 with the plugin disabled; it did not enable the plugin or run a specialist task. Alpha.2 defaults the toolset to the CLI surface and blocks non-interactive/non-CLI calls in both the hook and tool handlers. `workspace_root` remains path validation rather than an OS sandbox.
+`0.1.0-alpha.2` is an early GitHub prerelease for Hermes Agent `>=1.1.0`; use only its immutable release tag and start in a disposable, non-production workspace. The earlier alpha.1 tag remains unchanged. Validation installs leave the plugin disabled and do not run a specialist task. Alpha.2 defaults the toolset to the CLI surface and blocks non-interactive/non-CLI calls in both the hook and tool handlers. `workspace_root` remains path validation rather than an OS sandbox.
 
 ## Prerequisites
 
@@ -13,12 +13,12 @@ These host projects and their dependencies are separate from this plugin and are
 
 ## Install and validate (plugin stays disabled)
 
-Hermes `--ref` accepts a 40-character commit SHA, not a tag name. Resolve the lightweight `v0.1.0-alpha.1` release tag and install that exact revision with dependency installation and activation explicitly skipped:
+Hermes `--ref` accepts a 40-character commit SHA, not a tag name. Resolve the lightweight `v0.1.0-alpha.2` release tag and install that exact revision with dependency installation and activation explicitly skipped:
 
 ```sh
 RELEASE_COMMIT_SHA="$(git ls-remote --exit-code \
   https://github.com/micahjatau/hermes-pi-specialist-bridge.git \
-  refs/tags/v0.1.0-alpha.1 | awk 'NR == 1 { print $1 }')"
+  refs/tags/v0.1.0-alpha.2 | awk 'NR == 1 { print $1 }')"
 test "${#RELEASE_COMMIT_SHA}" -eq 40
 hermes plugins install micahjatau/hermes-pi-specialist-bridge \
   --ref "$RELEASE_COMMIT_SHA" --no-deps --no-enable
@@ -47,7 +47,7 @@ hermes plugins validate /path/to/hermes-pi-specialist-bridge --require-sdk
 hermes plugins doctor --ci /path/to/hermes-pi-specialist-bridge
 ```
 
-These commands validate a directory and do not install or enable it, but the SDK capability probe imports plugin code. Run them only on trusted source; the temporary profile is not a security sandbox. Do not copy this candidate over an existing plugin directory. Alpha.2 official validation is specific to the candidate SHA; local validation is not a substitute for that SHA's pinned hosted catalog workflow.
+These commands validate a directory and do not install or enable it, but the SDK capability probe imports plugin code. Run them only on trusted source; the temporary profile is not a security sandbox. Do not copy this release over an existing plugin directory. Alpha.2 official validation is specific to the pinned release SHA; local validation is not a substitute for that SHA's hosted catalog workflow.
 
 ## Upgrade
 

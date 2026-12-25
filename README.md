@@ -1,17 +1,17 @@
 # Hermes Pi Specialist Bridge
 
-**Latest published:** `0.1.0-alpha.1` · **Prepared candidate:** `0.1.0-alpha.2` (untagged, unreleased, and not submitted to the Hermes catalog).
+**Current version line:** `0.1.0-alpha.2` (Hermes Agent `>=1.1.0`). The earlier public alpha.1 release and its tag remain unchanged.
 
 A small Hermes plugin that exposes explicit, approval-gated tools for working with user-configured Pi specialist definitions. It forwards calls through a narrow JSONL RPC extension to the native Pi/`pi-subagents` event bus. It does not replace Pi execution, add an agent runtime, or schedule work.
 
 ## Install (disabled by default)
 
-Prerequisites for the prepared alpha.2 candidate: Hermes Agent `>=1.1.0` (public Python SDK), Pi `1.10.0`, `pi-subagents` `0.90.0`, and Node.js `22.23.4` for the Pi extension. The published alpha.1 release was verified on Hermes `1.0.8`; the untagged alpha.2 candidate declares a `1.1.0` minimum and is not supported on 1.0.8. The install example below still resolves the unchanged alpha.1 tag and leaves it disabled:
+Prerequisites for alpha.2: Hermes Agent `>=1.1.0` (public Python SDK), Pi `1.10.0`, `pi-subagents` `0.90.0`, and Node.js `22.23.4` for the Pi extension. Alpha.1 was verified on Hermes `1.0.8`; alpha.2 requires the SDK shipped with Hermes `1.1.0` and is not supported on 1.0.8. The install example resolves the immutable alpha.2 release tag and leaves it disabled:
 
 ```sh
 RELEASE_COMMIT_SHA="$(git ls-remote --exit-code \
   https://github.com/micahjatau/hermes-pi-specialist-bridge.git \
-  refs/tags/v0.1.0-alpha.1 | awk 'NR == 1 { print $1 }')"
+  refs/tags/v0.1.0-alpha.2 | awk 'NR == 1 { print $1 }')"
 test "${#RELEASE_COMMIT_SHA}" -eq 40
 hermes plugins install micahjatau/hermes-pi-specialist-bridge \
   --ref "$RELEASE_COMMIT_SHA" --no-deps --no-enable
@@ -46,7 +46,7 @@ The host treats `--toolsets` as a session selection. If other toolsets are neede
 
 ## Verification and limitations
 
-Those hosted CI and installation-smoke results apply only to the published alpha.1 baseline. The untagged alpha.2 candidate has migrated to Hermes SDK declarations and declares Hermes `>=1.1.0`; its local synthetic suite passed (`67 passed` on Python `3.14` against the pinned SDK source). Official checks are SHA-specific; use the hosted Actions runs for the exact alpha.2 candidate instead of inferring compatibility from alpha.1. See [compatibility](COMPATIBILITY.md) and [release notes](RELEASE-NOTES.md) for the evidence boundary.
+The hosted CI and installation-smoke results for alpha.1 apply only to that release. Alpha.2 uses Hermes SDK declarations and requires Hermes `>=1.1.0`; its synthetic-test and catalog-validation results are specific to their exact source SHA. Use the hosted Actions evidence for the commit behind the alpha.2 release tag; do not infer alpha.2 compatibility from alpha.1. See [compatibility](COMPATIBILITY.md) and [release notes](RELEASE-NOTES.md) for the evidence boundary.
 
 The smoke's orderly-shutdown and drained-reader fields are adapter-side observations, not proof of native child-terminal state or native output-writer closure. No native specialist task or live provider/model call was made. This alpha has no OS sandbox, is not certified for production or sensitive data, and does not enforce read-only reviewer permissions. Session cache data persists under the configured root without an automatic retention/deletion policy. The bridge cannot override Hermes' explicit host-wide `--yolo` or `approvals.mode: off`; those settings are unsupported for bridge use. See [SECURITY.md](SECURITY.md).
 

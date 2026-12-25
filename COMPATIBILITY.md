@@ -1,12 +1,12 @@
 # Compatibility matrix
 
-The published `0.1.0-alpha.1` release is an early public GitHub prerelease, not a general support claim. Its evidence is preserved below. A separate, untagged `0.1.0-alpha.2` catalog-preparation candidate is on `catalog-prep/v0.1.0-alpha.2`; it is not released or active in the protected installation. Any isolated CI install is disabled and removed.
+The `0.1.0-alpha.1` and `0.1.0-alpha.2` versions are early public GitHub prereleases, not general support claims. Evidence is version- and SHA-specific. Alpha.1's historical verification is preserved below; alpha.2 uses the public Hermes SDK and requires Hermes `>=1.1.0`. Validation installs are isolated, disabled, and removed; no local activation is implied.
 
-## Untagged alpha.2 candidate — SHA-specific evidence
+## Alpha.2 — SHA-specific evidence
 
-- The candidate migrated from legacy `register(ctx)` to Hermes SDK declarations and declares `requires_hermes: ">=1.1.0"`, because Hermes `1.1.0` is the first release identified by upstream docs as shipping the SDK. Upstream tree inspection found no `hermes_sdk/` package at `v1.0.8` and 24 package paths at `v1.1.0`; this is source evidence, not an official candidate validation result.
-- Local synthetic tests: `67 passed` on Python `3.14`, using the Hermes SDK source pinned to commit `064c0c9df2d1df27a813b5978bcd11fd757dcb2d`.
-- Official manifest, `--require-sdk` admission, Plugin Doctor, native scan, and below-floor results are tied to the exact candidate SHA. Check the hosted runs for that SHA; alpha.1 results and this local suite do not establish alpha.2 compatibility.
+- Alpha.2 migrated from legacy `register(ctx)` to Hermes SDK declarations and declares `requires_hermes: ">=1.1.0"`, because Hermes `1.1.0` is the first release identified by upstream docs as shipping the SDK. Upstream tree inspection found no `hermes_sdk/` package at `v1.0.8` and 24 package paths at `v1.1.0`; this is source evidence, not a substitute for the release's official validation.
+- Local synthetic tests: `67 passed` on Python `3.14`, using the Hermes SDK source pinned to commit `064c0c9df2d1df27a813b5978bcd11fd757dcb2d`. Hosted test results must be checked on the exact commit behind the alpha.2 release tag.
+- Official manifest, `--require-sdk` admission, Plugin Doctor, native scan, isolated disabled install/removal, and below-floor results are tied to an exact SHA. Check the hosted runs for the commit behind the alpha.2 release tag; alpha.1 results and local tests do not establish alpha.2 compatibility.
 - The published alpha.1 release, its tag, and its installation remain unchanged. Do not infer alpha.2 compatibility from alpha.1's historical 1.0.8 results.
 
 ## Published alpha.1 evidence
@@ -23,7 +23,7 @@ The published `0.1.0-alpha.1` release is an early public GitHub prerelease, not 
 
 ## Version limits and evidence boundaries
 
-- Python `3.10`–`3.14` is the only hosted test matrix verified here. This does not establish compatibility with every Hermes/Python combination or versions outside that matrix.
+- The synthetic regression-test matrix runs on Python `3.10`–`3.14`; this is not a claim that Hermes `>=1.1.0` supports Python `3.10` (Hermes `1.1.0` declares Python `>=3.11,<3.15`). This does not establish compatibility with every Hermes/Python combination or versions outside the tested matrix.
 - Node.js minimum and Pi API compatibility before `1.10.0` are not established.
 - `pi-subagents` compatibility below or above `0.90.0` is not established.
 - Hermes CLI reports `1.0.8`; the inspected source checkout's `pyproject.toml` declares `1.0.6`. This metadata mismatch is disclosed and unresolved. The observed compatibility assertion is limited to the running CLI/runtime reporting `1.0.8`.
